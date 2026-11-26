@@ -19,6 +19,8 @@ public class PlayerShooter : MonoBehaviour
     public float CurrentFireRate => baseFireRate * _fireRateMult;
     public int ActiveExtraShooters { get; private set; }
     public bool BulletsExplode => _weaponExplodes || _buffExplosionActive;
+    public Transform NearestTarget => _currentTarget;
+    public bool IsActivelyFiring => _hasEnemies && (GameManager.Instance == null || GameManager.Instance.CurrentState == GameManager.GameState.Playing);
 
     private float _damageMult = 1f;
     private float _fireRateMult = 1f;
@@ -39,16 +41,12 @@ public class PlayerShooter : MonoBehaviour
     private Transform _currentTarget;
     private bool _hasEnemies;
 
-    // Визуальная отдача оружия для лидера и до 4 бойцов отряда
-    private Transform[][] _weaponModels;
-    private Vector3[] _baseWeaponPos;
-    private Quaternion[] _baseWeaponRot;
-    private float[] _recoilAmount;
-    private float _barrelSpinAngle;
+    private HeroRigController _mainRig;
+    private HeroRigController[] _squadRigs;
 
     private void Awake()
     {
-        CacheWeaponModels();
+        CacheRigs();
         ResetStats();
     }
 
@@ -58,29 +56,17 @@ public class PlayerShooter : MonoBehaviour
         NotifyStatsUI();
     }
 
-    private void CacheWeaponModels()
+    private void CacheRigs()
     {
-        int shooterCount = 1 + (squadMembers != null ? squadMembers.Length : 0);
-        _weaponModels = new Transform[shooterCount][];
-        _baseWeaponPos = new Vector3[shooterCount];
-        _baseWeaponRot = new Quaternion[shooterCount];
-        _recoilAmount = new float[shooterCount];
-
-        for (int s = 0; s < shooterCount; s++)
+        // Главный HeroRigController висит на самом корне Player
+        _mainRig = GetComponent<HeroRigController>();
+        if (squadMembers != null)
         {
-            Transform root = (s == 0) ? transform : (squadMembers[s - 1] != null ? squadMembers[s - 1].transform : null);
-            _weaponModels[s] = new Transform[4];
-            if (root == null) continue;
-
-            for (int w = 0; w < 4; w++)
+            _squadRigs = new HeroRigController[squadMembers.Length];
+            for (int i = 0; i < squadMembers.Length; i++)
             {
-                Transform wm = root.Find($"WeaponModel_{w}");
-                _weaponModels[s][w] = wm;
-                if (wm != null && _baseWeaponPos[s] == Vector3.zero)
-                {
-                    _baseWeaponPos[s] = wm.localPosition;
-                    _baseWeaponRot[s] = wm.localRotation;
-                }
+                if (squadMembers[i] != null)
+                    _squadRigs[i] = squadMembers[i].GetComponent<HeroRigController>();
             }
         }
     }
@@ -131,13 +117,19 @@ public class PlayerShooter : MonoBehaviour
 
     private void RefreshWeaponVisuals()
     {
-        UpdateWeaponChildrenOn(transform, _weaponTypeIndex);
+        if (_mainRig != null)
+            _mainRig.SetWeaponType(_weaponType);
+        else
+            UpdateWeaponChildrenOn(transform, _weaponTypeIndex);
+
         if (squadMembers != null)
         {
-            foreach (var member in squadMembers)
+            for (int i = 0; i < squadMembers.Length; i++)
             {
-                if (member != null)
-                    UpdateWeaponChildrenOn(member.transform, _weaponTypeIndex);
+                if (_squadRigs != null && i < _squadRigs.Length && _squadRigs[i] != null)
+                    _squadRigs[i].SetWeaponType(_weaponType);
+                else if (squadMembers[i] != null)
+                    UpdateWeaponChildrenOn(squadMembers[i].transform, _weaponTypeIndex);
             }
         }
     }
@@ -147,15 +139,12 @@ public class PlayerShooter : MonoBehaviour
         for (int i = 0; i < 4; i++)
         {
             Transform t = root.Find($"WeaponModel_{i}");
-            if (t != null)
-                t.gameObject.SetActive(i == activeIdx);
+            if (t != null) t.gameObject.SetActive(i == activeIdx);
         }
     }
 
     private void Update()
     {
-        UpdateWeaponRecoilVisuals();
-
         if (GameManager.Instance != null && GameManager.Instance.CurrentState != GameManager.GameState.Playing)
             return;
 
@@ -168,32 +157,6 @@ public class PlayerShooter : MonoBehaviour
         {
             _fireTimer = 0f;
             Shoot();
-        }
-    }
-
-    private void UpdateWeaponRecoilVisuals()
-    {
-        if (_weaponModels == null) return;
-
-        bool spinBarrels = _hasEnemies && _weaponType == WeaponType.MachineGun
-                           && (GameManager.Instance == null || GameManager.Instance.CurrentState == GameManager.GameState.Playing);
-        if (spinBarrels)
-            _barrelSpinAngle = (_barrelSpinAngle + Time.deltaTime * 1100f) % 360f;
-        else
-            _barrelSpinAngle = Mathf.MoveTowards(_barrelSpinAngle, 0f, Time.deltaTime * 220f);
-
-        for (int s = 0; s < _weaponModels.Length; s++)
-        {
-            _recoilAmount[s] = Mathf.Lerp(_recoilAmount[s], 0f, Time.deltaTime * 16f);
-            Transform wm = (_weaponTypeIndex >= 0 && _weaponTypeIndex < 4) ? _weaponModels[s][_weaponTypeIndex] : null;
-            if (wm == null) continue;
-
-            float kickZ = -_recoilAmount[s] * (_weaponType == WeaponType.RocketLauncher ? 0.24f : (_weaponType == WeaponType.LaserRifle ? 0.18f : 0.11f));
-            float pitchX = -_recoilAmount[s] * (_weaponType == WeaponType.RocketLauncher ? 16f : (_weaponType == WeaponType.LaserRifle ? 11f : 7f));
-            float rollZ = (_weaponType == WeaponType.MachineGun && spinBarrels) ? Mathf.Sin(_barrelSpinAngle * Mathf.Deg2Rad) * 4.5f : 0f;
-
-            wm.localPosition = _baseWeaponPos[s] + new Vector3(0f, Mathf.Abs(kickZ) * 0.2f, kickZ);
-            wm.localRotation = _baseWeaponRot[s] * Quaternion.Euler(pitchX, 0f, rollZ);
         }
     }
 
@@ -226,36 +189,26 @@ public class PlayerShooter : MonoBehaviour
         else
             AudioManager.Instance?.PlayShoot();
 
-        FireFromPoint(firePoint, aimAtNearestEnemy ? _currentTarget : null, 0);
+        FireFromPoint(firePoint, aimAtNearestEnemy ? _currentTarget : null, _mainRig);
 
         if (extraFirePoints != null)
         {
             int count = Mathf.Min(ActiveExtraShooters, extraFirePoints.Length);
             for (int i = 0; i < count; i++)
-                FireFromPoint(extraFirePoints[i], aimAtNearestEnemy ? _currentTarget : null, i + 1);
+            {
+                HeroRigController rig = (_squadRigs != null && i < _squadRigs.Length) ? _squadRigs[i] : null;
+                FireFromPoint(extraFirePoints[i], aimAtNearestEnemy ? _currentTarget : null, rig);
+            }
         }
     }
 
-    private Vector3 GetMuzzlePosition(Transform from)
-    {
-        float zOffset = 0f;
-        switch (_weaponType)
-        {
-            case WeaponType.LaserRifle: zOffset = 0.25f; break;
-            case WeaponType.MachineGun: zOffset = 0.30f; break;
-            case WeaponType.RocketLauncher: zOffset = 0.22f; break;
-        }
-        return from.position + Vector3.forward * zOffset;
-    }
-
-    private void FireFromPoint(Transform from, Transform target, int shooterIndex)
+    private void FireFromPoint(Transform from, Transform target, HeroRigController rig)
     {
         if (from == null) return;
+        rig?.TriggerRecoil();
 
-        if (_recoilAmount != null && shooterIndex >= 0 && shooterIndex < _recoilAmount.Length)
-            _recoilAmount[shooterIndex] = 1f;
-
-        Vector3 muzzlePos = GetMuzzlePosition(from);
+        // HeroRigController уже выровнял firePoint прямо на дуло активной пушки в конце кадра
+        Vector3 muzzlePos = from.position;
         Vector3 dir = Vector3.forward;
         if (target != null)
         {
@@ -295,7 +248,6 @@ public class PlayerShooter : MonoBehaviour
         const float maxRange = 42f;
         const float beamRadius = 0.44f;
 
-        // Fallout-стиль: мгновенный длинный красный луч через поле, пробивающий до _weaponPierce целей
         RaycastHit[] hits = Physics.SphereCastAll(muzzlePos, beamRadius, dir, maxRange, ~0, QueryTriggerInteraction.Collide);
         System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
 
@@ -343,7 +295,6 @@ public class PlayerShooter : MonoBehaviour
             }
         }
 
-        // Если целей меньше чем pierce — луч красиво уходит вперёд через всю дорогу!
         if (hitEnemies.Count == 0 || pierceRemaining > 0)
             endPos = muzzlePos + dir * maxRange;
 

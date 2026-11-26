@@ -54,7 +54,13 @@ public class PlayerHealth : MonoBehaviour
         UIManager.Instance?.UpdateHP(CurrentHealth, maxHealth);
 
         if (CurrentHealth <= 0)
+        {
+            foreach (var rig in GetComponentsInChildren<HeroRigController>(true))
+                rig.SetDead(true);
+            foreach (var anim in GetComponentsInChildren<CharacterAnimator>(true))
+                anim.TriggerDeath();
             GameManager.Instance?.GameOver();
+        }
     }
 
     public void ActivateShield()
@@ -67,6 +73,10 @@ public class PlayerHealth : MonoBehaviour
     public void Revive()
     {
         CurrentHealth = 1;
+        foreach (var rig in GetComponentsInChildren<HeroRigController>(true))
+            rig.SetDead(false);
+        foreach (var anim in GetComponentsInChildren<CharacterAnimator>(true))
+            anim.ResetDeath();
         ActivateShield();
         UIManager.Instance?.UpdateHP(CurrentHealth, maxHealth);
     }

@@ -2,11 +2,19 @@
 
 **Путь проекта:** `C:\Users\marsi\UnityProkect\Shoot!\My project\`  
 **Версия Unity:** `6000.6.0f1-x86_64` (URP, New Input System, WebGL)  
-**Готовый билд для Яндекс Игр:** [AutoShooter_YandexGames.zip](file:///C:/Users/marsi/UnityProkect/Shoot!/My%20project/Builds/AutoShooter_YandexGames.zip) (~18.35 МБ, WebGL Gzip, `v1.5.0`)
+**Готовый билд для Яндекс Игр:** [AutoShooter_YandexGames.zip](file:///C:/Users/marsi/UnityProkect/Shoot!/My%20project/Builds/AutoShooter_YandexGames.zip) (~18.50 МБ, WebGL Gzip, `v1.6.0`)
 
 ---
 
-## ✅ Текущий статус (Обновление v1.5.0 — URP шейдеры, Fallout-лазер, физика выстрелов и финал 50 волны)
+## ✅ Текущий статус (Обновление v1.6.0 — Тактический герой, 2-Bone IK хват оружия, стрейф-анимации и URP шейдеры)
+
+### 1. Главный герой, отряд, анимации и 2-Bone IK (`HeroRigController`, `HeroAnimator.controller`)
+- **Улучшенная 3D-модель `Hero_Full.fbx` (`15.7k` полигонов, Blender 5.1):** тактический шлем с центральным гребнем, задней вентиляцией, V-визором и антенной, усиленный ранец со светящимися энерго-ячейками на спине, перчатки-краги и набедренные щитки.
+- **Выделенный контроллер `HeroAnimator.controller` + 4 боевые анимации (`Assets/Models/Animations/Hero/`):** `Hero_Idle.fbx` (широкая боевая стойка), `Hero_RunFwd.fbx`, `Hero_StrafeLeft.fbx`, `Hero_StrafeRight.fbx` через 1D `BlendTree` по `MoveX` и `MoveSpeed`.
+- **Точный 2-Bone IK и привязка оружия (`HeroRigController.cs` + `PlayerController.cs`):**
+  - Оружие крепится к груди/плечевому сокету (`WeaponSocket`), обе руки аналитически ставятся на рукоять и цевьё/переносную ручку под каждый из 4 видов оружия (винтовка/лазер у плеча, миниган от бедра с левой рукой сверху на ручке, ракетница на правом плече!).
+  - Плавный `SmoothDamp` бега, наклон таза/торса в сторону движения, взгляд на ближайшего врага, отдача ствола вместе с кистями и живая микро-инерция бойцов отряда.
+  - Позиция героя (`z = -3.7f`) и ракурс камеры (`(0, 11.4, -12.6)`) выставлены так, чтобы нижняя панель оружия не перекрывала ноги и ботинки героя.
 
 ### 1. Шейдеры (`Assets/Shaders/`), графика и 3D-модели (`Assets/Models/`, Blender 5.1)
 - **5 кастомных URP 17 HLSL шейдеров (WebGL 2.0):**

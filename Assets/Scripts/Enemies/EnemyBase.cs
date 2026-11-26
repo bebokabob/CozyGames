@@ -9,7 +9,7 @@ public abstract class EnemyBase : MonoBehaviour
     public int scoreValue = 10;
     public int coinValue = 1;
     public int damageOnContact = 1;
-    public float reachPlayerZ = -6.5f;
+    public float reachPlayerZ = -5.4f;
     public float popupHeight = 1.6f;
     public bool alwaysShowHPBar = false;
 

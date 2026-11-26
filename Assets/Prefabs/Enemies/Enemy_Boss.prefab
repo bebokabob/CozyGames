@@ -103,7 +103,7 @@ MonoBehaviour:
   scoreValue: 10
   coinValue: 1
   damageOnContact: 1
-  reachPlayerZ: -6.5
+  reachPlayerZ: -5.4
   popupHeight: 1.6
   alwaysShowHPBar: 0
   buffDropChance: 0.15

@@ -39,11 +39,12 @@ public static class AutoShooterSetup
         CreateUISprites();
         ConfigureFBXModels();
         var animController = CreateAnimatorController();
+        var heroController = CreateHeroAnimatorController();
         EnsureVFXResourceMaterial();
 
         var hpBarPrefab = CreateEnemyHPBarPrefab();
         var bulletPrefab = CreateBulletPrefab();
-        var playerPrefab = CreatePlayerPrefab(animController, bulletPrefab);
+        var playerPrefab = CreatePlayerPrefab(heroController, bulletPrefab);
 
         var goblinPrefab = CreateEnemyPrefab<EnemyGoblin>("Enemy_Goblin", animController, hpBarPrefab, 0.50f, "Characters/Goblin_Full.fbx", "Enemies/Goblin_Weapon.fbx");
         var orcPrefab = CreateEnemyPrefab<EnemyOrc>("Enemy_Orc", animController, hpBarPrefab, 0.68f, "Characters/Orc_Full.fbx", "Enemies/Orc_Weapon.fbx");
@@ -111,7 +112,7 @@ public static class AutoShooterSetup
 
     private static void ConfigureWebGLDefaults()
     {
-        PlayerSettings.bundleVersion = "1.5.0";
+        PlayerSettings.bundleVersion = "1.6.0";
         PlayerSettings.WebGL.template = "PROJECT:YandexGames";
         PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
         PlayerSettings.WebGL.decompressionFallback = true;
@@ -169,6 +170,10 @@ public static class AutoShooterSetup
         var baseAvatar = LoadAvatar(baseAvatarPath);
         ConfigureFBX($"{ModelsPath}/Animations/Mixamo/Run_Smooth.fbx", true, true, baseAvatar);
         ConfigureFBX($"{ModelsPath}/Animations/Mixamo/Death.fbx", true, false, baseAvatar);
+        ConfigureFBX($"{ModelsPath}/Animations/Hero/Hero_Idle.fbx", true, true, baseAvatar);
+        ConfigureFBX($"{ModelsPath}/Animations/Hero/Hero_RunFwd.fbx", true, true, baseAvatar);
+        ConfigureFBX($"{ModelsPath}/Animations/Hero/Hero_StrafeLeft.fbx", true, true, baseAvatar);
+        ConfigureFBX($"{ModelsPath}/Animations/Hero/Hero_StrafeRight.fbx", true, true, baseAvatar);
 
         // Импортируем материалы внутрь Blender-моделей корректно
         string[] propFbxs =
@@ -333,6 +338,61 @@ public static class AutoShooterSetup
         toIdle.AddCondition(AnimatorConditionMode.IfNot, 0, "IsRunning");
         toIdle.hasExitTime = false;
         toIdle.duration = 0.1f;
+
+        var toDeath = root.AddAnyStateTransition(deathState);
+        toDeath.AddCondition(AnimatorConditionMode.If, 0, "IsDead");
+        toDeath.hasExitTime = false;
+        toDeath.duration = 0.1f;
+        toDeath.canTransitionToSelf = false;
+
+        return controller;
+    }
+
+    private static AnimatorController CreateHeroAnimatorController()
+    {
+        string path = $"{AnimPath}/HeroAnimator.controller";
+        if (File.Exists(path))
+            AssetDatabase.DeleteAsset(path);
+
+        var controller = AnimatorController.CreateAnimatorControllerAtPath(path);
+        controller.AddParameter("MoveX", AnimatorControllerParameterType.Float);
+        controller.AddParameter("MoveSpeed", AnimatorControllerParameterType.Float);
+        controller.AddParameter("IsRunning", AnimatorControllerParameterType.Bool);
+        controller.AddParameter("IsDead", AnimatorControllerParameterType.Bool);
+        controller.AddParameter("Attack", AnimatorControllerParameterType.Trigger);
+
+        var root = controller.layers[0].stateMachine;
+
+        var idleState = root.AddState("Idle");
+        idleState.motion = LoadClip($"{ModelsPath}/Animations/Hero/Hero_Idle.fbx")
+                        ?? LoadClip($"{ModelsPath}/Animations/Mixamo/Idle.fbx");
+        root.defaultState = idleState;
+
+        var moveState = controller.CreateBlendTreeInController("CombatMove", out BlendTree moveTree, 0);
+        moveTree.blendType = BlendTreeType.Simple1D;
+        moveTree.blendParameter = "MoveX";
+        moveTree.useAutomaticThresholds = false;
+
+        var leftClip  = LoadClip($"{ModelsPath}/Animations/Hero/Hero_StrafeLeft.fbx")  ?? LoadClip($"{ModelsPath}/Animations/Mixamo/Run_Smooth.fbx");
+        var fwdClip   = LoadClip($"{ModelsPath}/Animations/Hero/Hero_RunFwd.fbx")      ?? LoadClip($"{ModelsPath}/Animations/Mixamo/Run_Smooth.fbx");
+        var rightClip = LoadClip($"{ModelsPath}/Animations/Hero/Hero_StrafeRight.fbx") ?? LoadClip($"{ModelsPath}/Animations/Mixamo/Run_Smooth.fbx");
+
+        if (leftClip != null)  moveTree.AddChild(leftClip, -1f);
+        if (fwdClip != null)   moveTree.AddChild(fwdClip, 0f);
+        if (rightClip != null) moveTree.AddChild(rightClip, 1f);
+
+        var deathState = root.AddState("Death");
+        deathState.motion = LoadClip($"{ModelsPath}/Animations/Mixamo/Death.fbx");
+
+        var toMove = idleState.AddTransition(moveState);
+        toMove.AddCondition(AnimatorConditionMode.Greater, 0.08f, "MoveSpeed");
+        toMove.hasExitTime = false;
+        toMove.duration = 0.08f;
+
+        var toIdle = moveState.AddTransition(idleState);
+        toIdle.AddCondition(AnimatorConditionMode.Less, 0.05f, "MoveSpeed");
+        toIdle.hasExitTime = false;
+        toIdle.duration = 0.12f;
 
         var toDeath = root.AddAnyStateTransition(deathState);
         toDeath.AddCondition(AnimatorConditionMode.If, 0, "IsDead");
@@ -776,8 +836,14 @@ public static class AutoShooterSetup
         return prefab;
     }
 
-    private static void AttachRifleAndFirePoint(Transform parent, string fpName, out Transform firePoint)
+    private static void AttachRifleAndFirePoint(
+        Transform parent, string fpName, Animator anim,
+        out Transform firePoint, out HeroRigController rigCtrl)
     {
+        var socketGo = new GameObject("WeaponSocket");
+        socketGo.transform.SetParent(parent, false);
+        socketGo.transform.localPosition = new Vector3(0.15f, 1.30f, 0.34f);
+
         string[] weaponFbxs =
         {
             $"{ModelsPath}/Weapons/AssaultRifle.fbx",
@@ -785,21 +851,30 @@ public static class AutoShooterSetup
             $"{ModelsPath}/Weapons/MachineGun.fbx",
             $"{ModelsPath}/Weapons/RocketLauncher.fbx"
         };
+        var weaponModels = new GameObject[4];
         for (int i = 0; i < weaponFbxs.Length; i++)
         {
             var weaponAsset = AssetDatabase.LoadAssetAtPath<GameObject>(weaponFbxs[i]);
             if (weaponAsset == null) continue;
             var wGo = (GameObject)PrefabUtility.InstantiatePrefab(weaponAsset);
             wGo.name = $"WeaponModel_{i}";
-            wGo.transform.SetParent(parent, false);
-            wGo.transform.localPosition = new Vector3(0.46f, 1.40f, 0.45f);
+            wGo.transform.SetParent(socketGo.transform, false);
+            wGo.transform.localPosition = Vector3.zero;
+            wGo.transform.localRotation = Quaternion.identity;
             wGo.transform.localScale = Vector3.one * 1.35f;
             wGo.SetActive(i == 0);
+            weaponModels[i] = wGo;
         }
 
         firePoint = new GameObject(fpName).transform;
         firePoint.SetParent(parent, false);
-        firePoint.localPosition = new Vector3(0.46f, 1.45f, 1.28f);
+        firePoint.localPosition = new Vector3(0.15f, 1.34f, 1.15f);
+
+        rigCtrl = GetOrAdd<HeroRigController>(parent.gameObject);
+        rigCtrl.animator = anim;
+        rigCtrl.weaponSocket = socketGo.transform;
+        rigCtrl.weaponModels = weaponModels;
+        rigCtrl.firePoint = firePoint;
     }
 
     private static T GetOrAdd<T>(GameObject go) where T : Component
@@ -845,6 +920,7 @@ public static class AutoShooterSetup
         if (modelAsset == null)
             modelAsset = AssetDatabase.LoadAssetAtPath<GameObject>($"{ModelsPath}/Animations/Mixamo/Idle.fbx");
 
+        Animator heroAnim = null;
         if (modelAsset != null)
         {
             var model = (GameObject)PrefabUtility.InstantiatePrefab(modelAsset);
@@ -853,13 +929,13 @@ public static class AutoShooterSetup
             model.transform.localRotation = Quaternion.identity;
             model.transform.localScale = Vector3.one * playerScale;
 
-            var anim = GetOrAdd<Animator>(model);
-            anim.runtimeAnimatorController = controller;
-            anim.applyRootMotion = false;
+            heroAnim = GetOrAdd<Animator>(model);
+            heroAnim.runtimeAnimatorController = controller;
+            heroAnim.applyRootMotion = false;
             GetOrAdd<CharacterAnimator>(model);
         }
 
-        AttachRifleAndFirePoint(root.transform, "FirePoint", out Transform firePoint);
+        AttachRifleAndFirePoint(root.transform, "FirePoint", heroAnim, out Transform firePoint, out _);
 
         var col = root.AddComponent<CapsuleCollider>();
         col.center = new Vector3(0f, 1.1f, 0f);
@@ -893,6 +969,7 @@ public static class AutoShooterSetup
             member.transform.SetParent(root.transform, false);
             member.transform.localPosition = squadOffsets[i];
 
+            Animator mAnim = null;
             if (modelAsset != null)
             {
                 var mModel = (GameObject)PrefabUtility.InstantiatePrefab(modelAsset);
@@ -901,13 +978,13 @@ public static class AutoShooterSetup
                 mModel.transform.localRotation = Quaternion.identity;
                 mModel.transform.localScale = Vector3.one * playerScale;
 
-                var mAnim = GetOrAdd<Animator>(mModel);
+                mAnim = GetOrAdd<Animator>(mModel);
                 mAnim.runtimeAnimatorController = controller;
                 mAnim.applyRootMotion = false;
                 GetOrAdd<CharacterAnimator>(mModel);
             }
 
-            AttachRifleAndFirePoint(member.transform, $"FirePoint_{i + 1}", out Transform fp);
+            AttachRifleAndFirePoint(member.transform, $"FirePoint_{i + 1}", mAnim, out Transform fp, out _);
 
             member.SetActive(false);
             squadList[i] = member;
@@ -1062,8 +1139,8 @@ public static class AutoShooterSetup
         var cam = Camera.main;
         if (cam != null)
         {
-            cam.transform.position = new Vector3(0f, 11.5f, -11.5f);
-            cam.transform.rotation = Quaternion.Euler(37f, 0f, 0f);
+            cam.transform.position = new Vector3(0f, 11.4f, -12.6f);
+            cam.transform.rotation = Quaternion.Euler(36f, 0f, 0f);
             cam.fieldOfView = 52f;
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = new Color(0.55f, 0.80f, 0.96f);
@@ -1111,7 +1188,7 @@ public static class AutoShooterSetup
         var biomes = BuildAllBiomes(lightObj);
 
         var playerObj = (GameObject)PrefabUtility.InstantiatePrefab(playerPrefab);
-        playerObj.transform.position = new Vector3(0f, 0f, -5f);
+        playerObj.transform.position = new Vector3(0f, 0f, -3.7f);
 
         new GameObject("GameManager").AddComponent<GameManager>();
         new GameObject("AudioManager").AddComponent<AudioManager>();
