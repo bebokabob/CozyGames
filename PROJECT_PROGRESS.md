@@ -1,0 +1,53 @@
+# 📋 Прогресс и MVP статус — AutoShooter (Яндекс Игры / Unity 6)
+
+**Путь проекта:** `C:\Users\marsi\UnityProkect\Shoot!\My project\`  
+**Версия Unity:** `6000.6.0f1-x86_64` (URP, New Input System, WebGL)  
+**Готовый билд для Яндекс Игр:** [AutoShooter_YandexGames.zip](file:///C:/Users/marsi/UnityProkect/Shoot!/My%20project/Builds/AutoShooter_YandexGames.zip) (~18.35 МБ, WebGL Gzip, `v1.5.0`)
+
+---
+
+## ✅ Текущий статус (Обновление v1.5.0 — URP шейдеры, Fallout-лазер, физика выстрелов и финал 50 волны)
+
+### 1. Шейдеры (`Assets/Shaders/`), графика и 3D-модели (`Assets/Models/`, Blender 5.1)
+- **5 кастомных URP 17 HLSL шейдеров (WebGL 2.0):**
+  - `AutoShooter_ToonLit.shader` (`Custom/AutoShooter ToonLit`): стилизованный Toon-свет с мягким каскадным затенением, цветным Fresnel Rim-свечением, спекуляром и вспышкой попадания (`_HitFlash`) — применён к **153+ материалам** героев, врагов, оружия, бафов и окружения (`Assets/Materials/Toon/`).
+  - `AutoShooter_LaserAdditive.shader` (`Custom/AutoShooter Laser`): аддитивный HDR-шейдер с пульсацией для лазера, вспышек и трассеров.
+  - `AutoShooter_ScrollingLava.shader` (`Custom/AutoShooter Lava`): анимированная текучая лава с пульсирующими трещинами магмы в биоме «Вулкан».
+  - `AutoShooter_StylizedWater.shader` (`Custom/AutoShooter Water`): анимированные волны, бирюзовые переливы и морская пена в биоме «Побережье».
+  - `AutoShooter_EnergyShield.shader` (`Custom/AutoShooter EnergyShield`): 3D-купол энергетического щита вокруг героя (`ShieldDome`) при активации бафа `ЩИТ`.
+- **Плавный скиннинг и анимация бега (`Run_Smooth.fbx`, 32 кадра @ 30 FPS):** исправлен резкий рывок старой анимации `Run_InPlace`, добавлено плавное смешивание весов коленей/бёдер/плеч/юбки камзола в `build_characters_v2.py` и синхронизация скорости аниматора `SetRunSpeed(...)`.
+- **6 высокополигональных скелетных моделей (`11k–18k` полигонов)** с Humanoid-ригом Mixamo (`Run_Smooth` / `Idle` / `Death`):
+  - `Hero_Full.fbx`, `Goblin_Full.fbx`, `Orc_Full.fbx`, `Golem_Full.fbx`, `MiniBoss_Full.fbx`, `Boss_Full.fbx`.
+- **Оружие, отдача стволов и эффекты стрельбы (`LaserBeamVFX`, `HitEffect`, `Bullet`, `PlayerShooter`, `AudioManager`):**
+  - `AssaultRifle.fbx` (**Автомат**): золотые трассеры (`34 м/с`, `2.4/с`), выброс латунных гильз, дульная звезда, сноп искр и отдача ствола.
+  - `LaserRifle.fbx` (**Лазерная пушка**): корпус в стиле Fallout AER9; мгновенный длинный двухслойный красный луч `LaserBeamVFX` с белым ядром на всю дорогу (`pierce = 3`), прожигающие кольца, искры и отдача.
+  - `MachineGun.fbx` (**Пулемёт**): 6-ствольный миниган с вибрацией-раскруткой при стрельбе (`7.2/с`), трассеры (`40 м/с`) с разбросом `±3.5°` и гильзы.
+  - `RocketLauncher.fbx` (**Ракетница**): 3D-ракета с красной боеголовкой, стабилизаторами и реактивным соплом; обратный выхлоп (backblast), отдача и взрыв с ударной волной (`3.8 м`).
+- **6 уникальных 3D-моделей бафов:** меч (`Buff_Sword.fbx`), молния (`Buff_Lightning.fbx`), фигурка стрелка (`Buff_ExtraShooter.fbx`), щит (`Buff_Shield.fbx`), подкова-магнит (`Buff_Magnet.fbx`), бомба (`Buff_Bomb.fbx`).
+- **5 типов врагов (`Enemy_Goblin`, `Enemy_Orc`, `Enemy_Golem`, `Enemy_MiniBoss`, `Enemy_Boss`)** с `_HitFlash` вспышками при уроне и числовым HP-баром.
+- **5 карт/биомов под 50 волн (`BiomeManager` + `WaveManager`, переключение каждые 10 волн):**
+  1. `Biome_0_City` (волны 1–10): город с «зебрами» переходов, светофорами (`City_TrafficLight.fbx`), гидрантами (`City_Hydrant.fbx`), домами, клумбами, фонарями, фургонами и барьерами.
+  2. `Biome_1_Forest` (волны 11–20): лесная тропа с камнями, мхом, соснами (`Forest_PineTree.fbx`), грибами (`Forest_Mushroom.fbx`), валунами (`Forest_Rock.fbx`) и хижинами (`Forest_Cabin.fbx`).
+  3. `Biome_2_Highway` (волны 21–30): шоссе в каньоне с дорожными арками (`Highway_Arch.fbx`), конусами (`Highway_Cone.fbx`), скалами (`Highway_CanyonRock.fbx`) и закатным освещением.
+  4. `Biome_3_Coast` (волны 31–40): деревянный пирс с золотым пляжем и бирюзовым океаном, пальмами (`Coast_PalmTree.fbx`), зонтиками (`Coast_Umbrella.fbx`) и спасательными вышками (`Coast_LifeguardTower.fbx`).
+  5. `Biome_4_Volcano` (волны 41–50): обсидиановый мост с трещинами лавы, озерами раскалённой магмы, арками (`Volcano_Arch.fbx`), жаровнями (`Volcano_Brazier.fbx`) и пиками (`Volcano_Spire.fbx`).
+- **Пост-процессинг и VFX:** URP `RenderScale 1.0`, `MSAA 4x`, `Soft Shadows 2048`, `Bloom + ACES Tonemapping + Vignette`, светящийся след пуль (`TrailRenderer`), вспышки/взрывы (`HitEffect` + `Resources/Mat_VFX.mat`).
+
+### 2. Геймплей и UI
+- Прямая стрельба по линии (`+Z`), исправленный мировой HP-бар (`EnemyHPBar.prefab` `210x40` при `0.0085` с `RectMask2D` и текстовым счётчиком `HPText`), всегда включённый у големов (`EnemyGolem`) и босса (`BossEnemy`), а также поднятые всплывающие цифры урона (`popupHeight = 2.6` / `3.3`).
+- Кампания на 50 волн (`WaveManager.campaignMaxWaves = 50`) с баннерами смены локации (`НОВАЯ ЛОКАЦИЯ: ...!`), экраном победы **`ПОБЕДА! 50 ВОЛН!`** (`VictoryPanel`) и выбором **`БЕСКОНЕЧНЫЙ РЕЖИМ`** (`ВОЛНА ... ∞`) либо **`ЗАНОВО`**.
+- Временная панель разработчика `[DEV]` (`DebugPanel`): переключение биома/волны (`1..50`), выдача монет (`+500`), активация бафов, триггер `Победа (50)`.
+- Стреляемые и подбираемые бафы (`20 HP`) и левая панель магазина бафов (`BuffShop`): `УРОН x2`, `СКОРОСТЬ`, `+1 СТРЕЛОК` (до 5 бойцов в отряде), `ЩИТ`, `МАГНИТ`, `ВЗРЫВ`.
+- Процедурный звук (`AudioManager`) + тряска камеры (`CameraShake` с `StopShake()` при паузе/смерти).
+- Закруглённый 9-slice UI с глянцевыми кнопками, иконками сердечек, щита и монет.
+- Рабочая кнопка **`ВОСКРЕСНУТЬ (РЕКЛАМА)`** (1 HP + Щит), меню **`ПАУЗА`** (звук, продолжить, заново) и экран **`ИГРА ОКОНЧЕНА`**.
+
+### 3. Яндекс Игры SDK
+- [YandexSDK.cs](file:///C:/Users/marsi/UnityProkect/Shoot!/My%20project/Assets/Scripts/Yandex/YandexSDK.cs), [YandexSDK.jslib](file:///C:/Users/marsi/UnityProkect/Shoot!/My%20project/Assets/Plugins/WebGL/YandexSDK.jslib) и [index.html](file:///C:/Users/marsi/UnityProkect/Shoot!/My%20project/Assets/WebGLTemplates/YandexGames/index.html) готовы (Interstitial при Game Over, Rewarded для воскрешения, пауза звука при рекламе, лидерборд `main`, безопасный фоллбэк на `127.0.0.1`).
+
+---
+
+## ⬜ Что можно добавить перед финальным релизом
+- **Отключение/скрытие `[DEV]`-панели** перед загрузкой на продакшн в Яндекс Игры.
+- **Магазин мета-прогрессии** за собранные монеты между забегами (прокачка базового урона, скорострельности, +1 сердце, стартовый напарник).
+- **Ежедневные задания / таблица рекордов UI** через Яндекс Лидерборд.

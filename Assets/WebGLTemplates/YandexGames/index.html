@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>{{{ PRODUCT_NAME }}}</title>
+  <script src="https://yandex.ru/games/sdk/v2"></script>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #1a2433;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    #unity-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    #loading-overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #1a2433;
+      color: #ffffff;
+      font-family: Arial, sans-serif;
+      z-index: 10;
+    }
+    #progress-bar-bg {
+      width: 260px;
+      height: 14px;
+      background: #2f3e52;
+      border-radius: 7px;
+      overflow: hidden;
+      margin-top: 14px;
+    }
+    #progress-bar-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, #38bdf8, #34d399);
+      transition: width 0.1s;
+    }
+  </style>
+</head>
+<body oncontextmenu="return false;">
+  <canvas id="unity-canvas" tabindex="-1"></canvas>
+  <div id="loading-overlay">
+    <div style="font-size: 20px; font-weight: bold;">Загрузка игры...</div>
+    <div id="progress-bar-bg"><div id="progress-bar-fill"></div></div>
+  </div>
+
+  <script>
+    var myGameInstance = null;
+    var canvas = document.querySelector("#unity-canvas");
+    var loadingOverlay = document.querySelector("#loading-overlay");
+    var progressFill = document.querySelector("#progress-bar-fill");
+
+    var verQuery = "?v=" + encodeURIComponent("{{{ PRODUCT_VERSION }}}");
+    var isLocal = location.hostname === "127.0.0.1" || location.hostname === "localhost";
+    var buildUrl = "Build";
+    var loaderUrl = buildUrl + "/{{{ LOADER_FILENAME }}}" + verQuery;
+    var config = {
+      dataUrl: buildUrl + "/{{{ DATA_FILENAME }}}" + verQuery,
+      frameworkUrl: buildUrl + "/{{{ FRAMEWORK_FILENAME }}}" + verQuery,
+      codeUrl: buildUrl + "/{{{ CODE_FILENAME }}}" + verQuery,
+      streamingAssetsUrl: "StreamingAssets",
+      companyName: "{{{ COMPANY_NAME }}}",
+      productName: "{{{ PRODUCT_NAME }}}",
+      productVersion: "{{{ PRODUCT_VERSION }}}",
+      cacheControl: function (url) { return isLocal ? "no-store" : "must-revalidate"; }
+    };
+
+    var script = document.createElement("script");
+    script.src = loaderUrl;
+    script.onload = function () {
+      createUnityInstance(canvas, config, function (progress) {
+        progressFill.style.width = Math.round(progress * 100) + "%";
+      }).then(function (unityInstance) {
+        myGameInstance = unityInstance;
+        window.myGameInstance = unityInstance;
+        loadingOverlay.style.display = "none";
+
+        if (typeof YaGames !== "undefined") {
+          YaGames.init().then(function (ysdk) {
+            window.ysdk = ysdk;
+            if (ysdk.features && ysdk.features.LoadingAPI) {
+              ysdk.features.LoadingAPI.ready();
+            }
+            myGameInstance.SendMessage("YandexSDK", "OnSDKReady");
+          }).catch(function (err) {
+            console.warn("YaGames init error:", err);
+          });
+        }
+      }).catch(function (message) {
+        console.error(message);
+      });
+    };
+    document.body.appendChild(script);
+  </script>
+</body>
+</html>
