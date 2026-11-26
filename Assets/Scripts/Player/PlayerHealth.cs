@@ -40,7 +40,7 @@ public class PlayerHealth : MonoBehaviour
         {
             HasShield = false;
             UpdateShieldVisual();
-            AudioManager.Instance?.PlayHit();
+            AudioManager.Instance?.PlayShieldHit();
             CameraShake.Instance?.Shake(0.25f);
             HitEffect.SpawnRing(transform.position + Vector3.up * 0.9f, new Color(0.2f, 0.95f, 1f), 0.9f, 2.5f, 0.22f);
             UIManager.Instance?.ShowShieldBroken();

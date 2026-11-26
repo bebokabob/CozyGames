@@ -186,6 +186,8 @@ public class PlayerShooter : MonoBehaviour
             AudioManager.Instance?.PlayLaserShoot();
         else if (_weaponType == WeaponType.RocketLauncher)
             AudioManager.Instance?.PlayRocketShoot();
+        else if (_weaponType == WeaponType.MachineGun)
+            AudioManager.Instance?.PlayMinigunShoot();
         else
             AudioManager.Instance?.PlayShoot();
 

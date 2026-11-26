@@ -2,12 +2,24 @@
 
 **Путь проекта:** `C:\Users\marsi\UnityProkect\Shoot!\My project\`  
 **Версия Unity:** `6000.6.0f1-x86_64` (URP, New Input System, WebGL)  
-**Готовый билд для Яндекс Игр:** [AutoShooter_YandexGames.zip](file:///C:/Users/marsi/UnityProkect/Shoot!/My%20project/Builds/AutoShooter_YandexGames.zip) (`18.52 МБ`, WebGL Gzip, `v1.7.0`)
+**Готовый билд для Яндекс Игр:** [AutoShooter_YandexGames.zip](file:///C:/Users/marsi/UnityProkect/Shoot!/My%20project/Builds/AutoShooter_YandexGames.zip) (`18.56 МБ`, WebGL Gzip, `v1.8.0`)
 
 ---
 
-## ✅ Текущий статус (Обновление v1.7.0 — Тёплое освещение, SkyDome, чистые зебры, парковка и хват оружия врагов)
+## ✅ Текущий статус (Обновление v1.8.0 — Акустический звук 44.1 kHz, полировка всех 5 карт и анти-пересвет)
 
+- **Акустический процедурный звук ([AudioManager.cs](file:///C:/Users/marsi/UnityProkect/Shoot!/My%20project/Assets/Scripts/Core/AudioManager.cs)):**
+  - Переписан на `44100 Hz` с IIR low-pass/high-pass фильтрацией, `SoftClip`-сатурацией, пулом на 12 голосов и анти-спам кулдаунами вместо сырых синусных писков.
+  - Разные многовариантные звуки для **Автомата** (3 варианта), **Пулемёта** (`PlayMinigunShoot`), **Лазера** (FM + sub-разряд), **Ракетницы**, **Попаданий/Смерти врагов**, **Взрыва**, **Щита** (`PlayShieldHit`), **Магазина** (`PlayShopBuy`), **Переключения оружия** (`PlayWeaponSwitch`) и мягких аккордов **Бафа / Победы / Поражения**.
+- **Аудит и полировка всех 5 локаций (скрины до/после + анти-пересвет):**
+  - В [AutoShooter_ToonLit.shader](file:///C:/Users/marsi/UnityProkect/Shoot!/My%20project/Assets/Shaders/AutoShooter_ToonLit.shader) убран восковой спекуляр с матового окружения и добавлено мягкое сжатие пиковой яркости; в [SampleSceneProfile.asset](file:///C:/Users/marsi/UnityProkect/Shoot!/My%20project/Assets/Settings/SampleSceneProfile.asset) выставлен `Bloom.threshold = 1.15f`, `postExposure = 0`, снижен базовый солнечный/заполняющий свет.
+  - **Город:** проверка просвета `IsClearOfVansAndLights` убрала наложение фонарей и клумб на припаркованные `Car_Van` и светофоры.
+  - **Лес:** убраны квадратные серые плиты с тропы, перекрашены в тёмный замшелый гранит `Forest_Rock.fbx`, снят глянец с ёлок, расчищен диагональный обзор вокруг лесных избушек (`Forest_Cabin.fbx`) и сбалансированы грибы и камни на обеих сторонах.
+  - **Трасса:** фонари расставлены по обеим обочинам, конусы собраны только вокруг фургонов, расширена и опущена под HUD арка `Highway_Arch.fbx`, круглые скалы заменены на ступенчатые месы `Highway_CanyonRock.fbx`.
+  - **Пляж:** выровнена экспозиция `Coast_LifeguardTower.fbx` и добавлен настил под опоры, зонты с лежаками расставлены на обеих сторонах между пальмами, а в [AutoShooter_StylizedWater.shader](file:///C:/Users/marsi/UnityProkect/Shoot!/My%20project/Assets/Shaders/AutoShooter_StylizedWater.shader) сделан плавный анимированный прибой.
+  - **Вулкан:** убраны жёлтые накладки на стыках моста (`Volcano_Spire.fbx` с базальтовым основанием вынесены в лавовое озеро), жаровни разведены с опорами арок и переведены в насыщенные оранжевые угли, смягчён `_HotColor` в [AutoShooter_ScrollingLava.shader](file:///C:/Users/marsi/UnityProkect/Shoot!/My%20project/Assets/Shaders/AutoShooter_ScrollingLava.shader).
+
+### Обновление v1.7.0 (Тёплый свет, SkyDome, чистые зебры и хват оружия врагов)
 - **Атмосферные шейдеры и свет (без «зловещей долины»):**
   - Обновлён [AutoShooter_ToonLit.shader](file:///C:/Users/marsi/UnityProkect/Shoot!/My%20project/Assets/Shaders/AutoShooter_ToonLit.shader) (`Custom/AutoShooter ToonLit`): мягкий S-образный Subsurface Wrap вместо резкой пластиковой тени, тёпло-холодное освещение полусферы (`Hemisphere Sky/Ground Bounce`), контактное приземление (`Ground AO`) и тонкая микро-фактура в мировом пространстве.
   - Добавлен [AutoShooter_SkyDome.shader](file:///C:/Users/marsi/UnityProkect/Shoot!/My%20project/Assets/Shaders/AutoShooter_SkyDome.shader) (`Custom/AutoShooter SkyDome`): купол неба с градиентом горизонта, тёплым солнцем и плывущими облаками под все 5 биомов.

@@ -112,7 +112,7 @@ public static class AutoShooterSetup
 
     private static void ConfigureWebGLDefaults()
     {
-        PlayerSettings.bundleVersion = "1.7.0";
+        PlayerSettings.bundleVersion = "1.8.0";
         PlayerSettings.WebGL.template = "PROJECT:YandexGames";
         PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
         PlayerSettings.WebGL.decompressionFallback = true;
@@ -650,12 +650,14 @@ public static class AutoShooterSetup
                     dst.SetTextureScale("_BaseMap", texScale);
                     dst.SetTextureOffset("_BaseMap", texOffset);
                 }
+                if (categoryTag.StartsWith("Env_") && metal < 0.25f)
+                    smooth = Mathf.Min(smooth, 0.22f);
                 dst.SetFloat("_Smoothness", smooth);
                 dst.SetFloat("_Metallic", metal);
                 dst.SetColor("_EmissionColor", emis);
                 dst.SetColor("_ShadowTint", stColor);
-                if (dst.HasProperty("_WarmSunTint")) dst.SetColor("_WarmSunTint", new Color(1.06f, 1.01f, 0.94f, 1f));
-                if (dst.HasProperty("_DetailStrength")) dst.SetFloat("_DetailStrength", categoryTag.StartsWith("Env_") ? 0.045f : 0.02f);
+                if (dst.HasProperty("_WarmSunTint")) dst.SetColor("_WarmSunTint", new Color(1.01f, 0.98f, 0.93f, 1f));
+                if (dst.HasProperty("_DetailStrength")) dst.SetFloat("_DetailStrength", categoryTag.StartsWith("Env_") ? 0.05f : 0.02f);
                 dst.SetColor("_RimColor", rimColor);
                 dst.SetFloat("_RimPower", rimPower);
                 dst.SetFloat("_RimStrength", rimStrength);
@@ -716,10 +718,10 @@ public static class AutoShooterSetup
         mat.color = color;
         if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", color);
         if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", smoothness);
-        if (mat.HasProperty("_RimStrength")) mat.SetFloat("_RimStrength", 0.14f);
+        if (mat.HasProperty("_RimStrength")) mat.SetFloat("_RimStrength", 0.05f);
         if (mat.HasProperty("_RimColor")) mat.SetColor("_RimColor", new Color(0.85f, 0.93f, 1.0f));
         if (mat.HasProperty("_ShadowTint")) mat.SetColor("_ShadowTint", new Color(0.62f, 0.62f, 0.72f));
-        if (mat.HasProperty("_WarmSunTint")) mat.SetColor("_WarmSunTint", new Color(1.06f, 1.01f, 0.93f));
+        if (mat.HasProperty("_WarmSunTint")) mat.SetColor("_WarmSunTint", new Color(1.01f, 0.98f, 0.93f));
         if (mat.HasProperty("_DetailStrength")) mat.SetFloat("_DetailStrength", 0.045f);
         if (tex != null)
         {
@@ -1178,14 +1180,14 @@ public static class AutoShooterSetup
             if (volProfile.TryGet(out Bloom bl))
             {
                 bl.active = true;
-                bl.threshold.overrideState = true; bl.threshold.value = 0.90f;
-                bl.intensity.overrideState = true; bl.intensity.value = 0.45f;
-                bl.scatter.overrideState = true; bl.scatter.value = 0.65f;
+                bl.threshold.overrideState = true; bl.threshold.value = 1.15f;
+                bl.intensity.overrideState = true; bl.intensity.value = 0.34f;
+                bl.scatter.overrideState = true; bl.scatter.value = 0.62f;
             }
             if (volProfile.TryGet(out Vignette vg))
             {
                 vg.active = true;
-                vg.intensity.overrideState = true; vg.intensity.value = 0.12f;
+                vg.intensity.overrideState = true; vg.intensity.value = 0.14f;
             }
             volProfile.components.RemoveAll(c => c == null);
             if (!volProfile.TryGet(out ColorAdjustments ca))
@@ -1198,10 +1200,10 @@ public static class AutoShooterSetup
             }
             ca.hideFlags = HideFlags.HideInHierarchy | HideFlags.HideInInspector;
             ca.active = true;
-            ca.postExposure.overrideState = true; ca.postExposure.value = 0.14f;
-            ca.contrast.overrideState = true; ca.contrast.value = 8f;
-            ca.saturation.overrideState = true; ca.saturation.value = 14f;
-            ca.colorFilter.overrideState = true; ca.colorFilter.value = new Color(1.0f, 0.985f, 0.96f);
+            ca.postExposure.overrideState = true; ca.postExposure.value = 0.0f;
+            ca.contrast.overrideState = true; ca.contrast.value = 10f;
+            ca.saturation.overrideState = true; ca.saturation.value = 11f;
+            ca.colorFilter.overrideState = true; ca.colorFilter.value = new Color(1.0f, 0.985f, 0.955f);
             EditorUtility.SetDirty(ca);
             EditorUtility.SetDirty(volProfile);
             AssetDatabase.SaveAssets();
@@ -1228,22 +1230,22 @@ public static class AutoShooterSetup
         if (lightObj != null)
         {
             lightObj.transform.rotation = Quaternion.Euler(46f, -38f, 0f);
-            lightObj.intensity = 1.38f;
-            lightObj.color = new Color(1.0f, 0.94f, 0.82f);
+            lightObj.intensity = 1.12f;
+            lightObj.color = new Color(1.0f, 0.94f, 0.84f);
             lightObj.shadows = LightShadows.Soft;
-            lightObj.shadowStrength = 0.56f;
+            lightObj.shadowStrength = 0.52f;
             lightObj.shadowBias = 0.04f;
             lightObj.shadowNormalBias = 0.25f;
         }
 
-        // Заполняющий тёпло-небесный свет с обратной стороны (убирает мрачные тени «зловещей долины»)
+        // Заполняющий тёпло-небесный свет с обратной стороны (убирает мрачные тени без пересвета)
         var fillGo = new GameObject("FillLight");
         var fillLight = fillGo.AddComponent<Light>();
         fillLight.type = LightType.Directional;
         fillLight.shadows = LightShadows.None;
         fillLight.transform.rotation = Quaternion.Euler(28f, 148f, 0f);
-        fillLight.color = new Color(0.88f, 0.93f, 1.0f);
-        fillLight.intensity = 0.44f;
+        fillLight.color = new Color(0.86f, 0.92f, 1.0f);
+        fillLight.intensity = 0.30f;
 
         // Атмосферный купол неба на горизонте (градиент + солнце + плывущие облака)
         var skyMat = CreateShaderMaterial("Mat_SkyDome", "Custom/AutoShooter SkyDome");
@@ -1309,7 +1311,7 @@ public static class AutoShooterSetup
         go.transform.localPosition = pos;
         go.transform.localRotation = Quaternion.Euler(0f, rotY, rotZ);
         go.transform.localScale = Vector3.one * scale;
-        UpgradeHierarchyMaterials(go, "Env_" + Path.GetFileNameWithoutExtension(fbxRelPath), new Color(0.85f, 0.92f, 1f), 4.0f, 0.14f, new Color(0.62f, 0.62f, 0.72f));
+        UpgradeHierarchyMaterials(go, "Env_" + Path.GetFileNameWithoutExtension(fbxRelPath), new Color(0.85f, 0.92f, 1f), 4.2f, 0.05f, new Color(0.58f, 0.60f, 0.70f));
     }
 
     private static GameObject CreateDecorCube(Transform parent, string name, Vector3 pos, Vector3 scale, Material mat, bool keepCollider = false)
@@ -1407,68 +1409,96 @@ public static class AutoShooterSetup
             return new Color(v, v, v, 1f);
         });
 
-        var matAsphalt = CreateLitMaterial("Mat_Asphalt", new Color(0.26f, 0.29f, 0.34f), 0.22f, asphaltTex, new Vector2(2f, 18f));
-        var matSidewalk = CreateLitMaterial("Mat_Sidewalk", new Color(0.79f, 0.77f, 0.72f), 0.26f, sidewalkTex, new Vector2(6f, 36f));
-        var matCurb = CreateLitMaterial("Mat_Curb", new Color(0.96f, 0.78f, 0.24f), 0.40f);
-        var matLane = CreateLitMaterial("Mat_Lane", new Color(0.98f, 0.96f, 0.88f), 0.26f);
-        var matManhole = CreateLitMaterial("Mat_Manhole", new Color(0.18f, 0.20f, 0.24f), 0.45f);
+        var matAsphalt = CreateLitMaterial("Mat_Asphalt", new Color(0.24f, 0.27f, 0.32f), 0.16f, asphaltTex, new Vector2(2f, 18f));
+        var matSidewalk = CreateLitMaterial("Mat_Sidewalk", new Color(0.68f, 0.66f, 0.62f), 0.18f, sidewalkTex, new Vector2(6f, 36f));
+        var matCurb = CreateLitMaterial("Mat_Curb", new Color(0.90f, 0.72f, 0.20f), 0.24f);
+        var matLane = CreateLitMaterial("Mat_Lane", new Color(0.90f, 0.88f, 0.82f), 0.18f);
+        var matManhole = CreateLitMaterial("Mat_Manhole", new Color(0.16f, 0.18f, 0.22f), 0.32f);
 
         float[] crosswalkZs = { 2.0f, 27.5f, 54.0f };
         BuildBiomeBaseTrack(env.transform, matAsphalt, matSidewalk, matCurb);
         BuildRoadDashes(env.transform, matLane, matManhole, crosswalkZs);
 
-        // Чистые пешеходные переходы («зебры») без пересечения дорожных полос
         foreach (float cz in crosswalkZs)
         {
             for (float cx = -4.2f; cx <= 4.3f; cx += 1.68f)
                 CreateDecorCube(env.transform, "Crosswalk", new Vector3(cx, 0.012f, cz), new Vector3(0.85f, 0.02f, 2.2f), matLane);
         }
 
-        int idx = 0;
-        for (float z = -6f; z <= 78f; z += 7.5f)
+        // Здания с комфортным шагом без тесноты козырьков
+        int bIdx = 0;
+        for (float z = -5f; z <= 77f; z += 9.0f)
         {
             foreach (float side in new[] { -1f, 1f })
             {
                 float rotToRoad = side < 0 ? 90f : -90f;
-                string bldModel = (idx % 2 == 0) ? "Environment/Building_A.fbx" : "Environment/Building_B.fbx";
-                SpawnProp(bldModel, env.transform, new Vector3(side * 11.4f, 0.1f, z), rotToRoad, 1.0f);
-                SpawnProp("Environment/Tree_Planter.fbx", env.transform, new Vector3(side * 7.35f, 0.1f, z + 2.2f), 0f, 0.95f);
+                string bldModel = ((bIdx + (side > 0 ? 1 : 0)) % 2 == 0) ? "Environment/Building_A.fbx" : "Environment/Building_B.fbx";
+                SpawnProp(bldModel, env.transform, new Vector3(side * 11.6f, 0.1f, z), rotToRoad, 1.0f);
+            }
+            bIdx++;
+        }
 
-                if ((idx / 2) % 2 == 0)
-                    SpawnProp("Environment/StreetLamp.fbx", env.transform, new Vector3(side * 6.45f, 0.1f, z - 1.5f), rotToRoad, 1.0f);
+        // Светофоры строго у зебр + фургоны наполовину на дороге/тротуаре
+        float[] tlZs = { 4.2f, 29.8f, 56.2f };
+        foreach (float tz in tlZs)
+        {
+            SpawnProp("Environment/City_TrafficLight.fbx", env.transform, new Vector3(-6.35f, 0.1f, tz), 90f, 1.05f);
+            SpawnProp("Environment/City_TrafficLight.fbx", env.transform, new Vector3(6.35f, 0.1f, tz), -90f, 1.05f);
+        }
 
-                idx++;
+        const float rightVanZ = 15.2f;
+        const float leftVanZ = 44.5f;
+        SpawnProp("Environment/Car_Van.fbx", env.transform, new Vector3(5.75f, 0.05f, rightVanZ), 180f, 1.05f, -2.5f);
+        SpawnProp("Environment/Car_Van.fbx", env.transform, new Vector3(-5.75f, 0.05f, leftVanZ), 0f, 1.05f, 2.5f);
+
+        bool IsClearOfVansAndLights(float side, float z)
+        {
+            if (side > 0f && Mathf.Abs(z - rightVanZ) < 3.6f) return false;
+            if (side < 0f && Mathf.Abs(z - leftVanZ) < 3.6f) return false;
+            foreach (float tz in tlZs)
+                if (Mathf.Abs(z - tz) < 2.6f) return false;
+            foreach (float cz in crosswalkZs)
+                if (Mathf.Abs(z - cz) < 2.0f) return false;
+            return true;
+        }
+
+        // Фонари и деревья строго в свободных окнах (не протыкают фургоны и светофоры!)
+        foreach (float lz in new[] { -2.5f, 9.5f, 21.5f, 36.5f, 49.5f, 64.0f })
+        {
+            foreach (float side in new[] { -1f, 1f })
+            {
+                if (IsClearOfVansAndLights(side, lz))
+                    SpawnProp("Environment/StreetLamp.fbx", env.transform, new Vector3(side * 6.50f, 0.1f, lz), side < 0 ? 90f : -90f, 1.0f);
+            }
+        }
+        foreach (float pz in new[] { -4.5f, 12.2f, 24.5f, 38.5f, 50.8f, 62.5f })
+        {
+            foreach (float side in new[] { -1f, 1f })
+            {
+                if (IsClearOfVansAndLights(side, pz))
+                    SpawnProp("Environment/Tree_Planter.fbx", env.transform, new Vector3(side * 7.65f, 0.1f, pz), 0f, 0.92f);
             }
         }
 
-        // Светофоры у переходов, гидранты, фургоны (ровно наполовину на тротуаре / наполовину на дороге) и барьеры
-        foreach (float tz in new[] { 3.8f, 29.5f, 56.0f })
-        {
-            SpawnProp("Environment/City_TrafficLight.fbx", env.transform, new Vector3(-6.3f, 0.1f, tz), 90f, 1.05f);
-            SpawnProp("Environment/City_TrafficLight.fbx", env.transform, new Vector3(6.3f, 0.1f, tz), -90f, 1.05f);
-        }
-        SpawnProp("Environment/City_Hydrant.fbx", env.transform, new Vector3(-6.5f, 0.1f, 9f), 0f, 1.0f);
-        SpawnProp("Environment/City_Hydrant.fbx", env.transform, new Vector3(6.5f, 0.1f, 20f), 0f, 1.0f);
-        SpawnProp("Environment/City_Hydrant.fbx", env.transform, new Vector3(-6.5f, 0.1f, 41f), 0f, 1.0f);
-        SpawnProp("Environment/Car_Van.fbx", env.transform, new Vector3(5.75f, 0.05f, 14.8f), 180f, 1.05f, -2.5f);
-        SpawnProp("Environment/Car_Van.fbx", env.transform, new Vector3(-5.75f, 0.05f, 44.5f), 0f, 1.05f, 2.5f);
-        SpawnProp("Environment/RoadBarrier.fbx", env.transform, new Vector3(-6.2f, 0.1f, -3f), 0f, 0.9f);
-        SpawnProp("Environment/RoadBarrier.fbx", env.transform, new Vector3(6.2f, 0.1f, -3f), 0f, 0.9f);
+        SpawnProp("Environment/City_Hydrant.fbx", env.transform, new Vector3(-6.45f, 0.1f, 7.6f), 90f, 0.95f);
+        SpawnProp("Environment/City_Hydrant.fbx", env.transform, new Vector3(6.45f, 0.1f, 22.8f), -90f, 0.95f);
+        SpawnProp("Environment/City_Hydrant.fbx", env.transform, new Vector3(-6.45f, 0.1f, 34.5f), 90f, 0.95f);
+        SpawnProp("Environment/RoadBarrier.fbx", env.transform, new Vector3(-7.0f, 0.1f, 39.2f), -18f, 0.9f);
 
         return new BiomeData
         {
             biomeName = "ГОРОД",
             environmentRoot = env,
-            skyColor = new Color(0.64f, 0.85f, 0.98f),
-            skyTopColor = new Color(0.32f, 0.64f, 0.94f),
-            horizonColor = new Color(0.88f, 0.94f, 1.0f),
-            fogColor = new Color(0.76f, 0.89f, 0.98f),
-            ambientSky = new Color(0.80f, 0.90f, 1.0f),
-            ambientGround = new Color(0.42f, 0.39f, 0.36f),
-            lightColor = new Color(1.0f, 0.94f, 0.82f),
-            lightIntensity = 1.38f,
-            fillColor = new Color(0.90f, 0.93f, 1.0f),
-            fillIntensity = 0.44f
+            skyColor = new Color(0.62f, 0.83f, 0.96f),
+            skyTopColor = new Color(0.30f, 0.60f, 0.90f),
+            horizonColor = new Color(0.84f, 0.92f, 0.98f),
+            fogColor = new Color(0.72f, 0.86f, 0.95f),
+            ambientSky = new Color(0.74f, 0.86f, 0.96f),
+            ambientGround = new Color(0.38f, 0.35f, 0.32f),
+            lightColor = new Color(1.0f, 0.94f, 0.84f),
+            lightIntensity = 1.12f,
+            fillColor = new Color(0.86f, 0.92f, 1.0f),
+            fillIntensity = 0.30f
         };
     }
 
@@ -1479,68 +1509,86 @@ public static class AutoShooterSetup
 
         var dirtTex = CreateProceduralTexture("Tex_ForestDirt", 128, (x, y) =>
         {
-            float n = Mathf.PerlinNoise(x * 0.18f, y * 0.18f) * 0.22f;
-            float pebble = Mathf.PerlinNoise(x * 0.45f, y * 0.45f) > 0.72f ? 0.10f : 0f;
-            float v = Mathf.Clamp01(0.78f + n + pebble);
-            return new Color(v, v * 0.94f, v * 0.86f, 1f);
+            float n = Mathf.PerlinNoise(x * 0.18f, y * 0.18f) * 0.20f;
+            float rut = (Mathf.Abs(x - 38) < 9 || Mathf.Abs(x - 90) < 9) ? -0.07f : 0f;
+            float pebble = Mathf.PerlinNoise(x * 0.45f, y * 0.45f) > 0.78f ? 0.06f : 0f;
+            float v = Mathf.Clamp01(0.74f + n + rut + pebble);
+            return new Color(v, v * 0.92f, v * 0.82f, 1f);
         });
         var grassTex = CreateProceduralTexture("Tex_ForestGrass", 128, (x, y) =>
         {
-            float n = Mathf.PerlinNoise(x * 0.22f, y * 0.22f) * 0.20f;
-            float v = Mathf.Clamp01(0.80f + n);
-            return new Color(v * 0.88f, v, v * 0.86f, 1f);
+            float n = Mathf.PerlinNoise(x * 0.22f, y * 0.22f) * 0.18f;
+            float v = Mathf.Clamp01(0.76f + n);
+            return new Color(v * 0.86f, v, v * 0.84f, 1f);
         });
 
-        var matDirt = CreateLitMaterial("Mat_ForestDirt", new Color(0.49f, 0.38f, 0.25f), 0.18f, dirtTex, new Vector2(2f, 18f));
-        var matGrass = CreateLitMaterial("Mat_ForestGrass", new Color(0.24f, 0.56f, 0.22f), 0.20f, grassTex, new Vector2(5f, 30f));
-        var matLogCurb = CreateLitMaterial("Mat_WoodLog", new Color(0.36f, 0.22f, 0.12f), 0.22f);
-        var matStone = CreateLitMaterial("Mat_StepStone", new Color(0.58f, 0.61f, 0.57f), 0.30f);
+        var matDirt = CreateLitMaterial("Mat_ForestDirt", new Color(0.40f, 0.31f, 0.20f), 0.10f, dirtTex, new Vector2(2f, 18f));
+        var matGrass = CreateLitMaterial("Mat_ForestGrass", new Color(0.19f, 0.44f, 0.17f), 0.12f, grassTex, new Vector2(5f, 30f));
+        var matLogCurb = CreateLitMaterial("Mat_WoodLog", new Color(0.28f, 0.18f, 0.10f), 0.15f);
 
         BuildBiomeBaseTrack(env.transform, matDirt, matGrass, matLogCurb);
 
-        for (float z = -8f; z <= 76f; z += 5.0f)
+        // Избушки на расчищенных лесных полянах (свободный обзор от камеры по диагонали!)
+        Vector3[] cabinSpots =
         {
-            CreateDecorCube(env.transform, "StepStoneL", new Vector3(-2.1f, 0.01f, z), new Vector3(1.1f, 0.03f, 1.3f), matStone);
-            CreateDecorCube(env.transform, "StepStoneR", new Vector3(2.1f, 0.01f, z + 2.5f), new Vector3(1.1f, 0.03f, 1.3f), matStone);
+            new Vector3(-11.8f, 0.08f, 15.0f),
+            new Vector3( 11.8f, 0.08f, 40.0f),
+            new Vector3(-11.8f, 0.08f, 63.0f),
+        };
+        foreach (var cs in cabinSpots)
+            SpawnProp("Environment/Forest_Cabin.fbx", env.transform, cs, cs.x < 0 ? 115f : -115f, 1.0f);
+
+        bool NearForestCabin(float side, float z, float backDist, float frontSightDist)
+        {
+            foreach (var cs in cabinSpots)
+                if (Mathf.Sign(cs.x) == Mathf.Sign(side) && z > cs.z - frontSightDist && z < cs.z + backDist)
+                    return true;
+            return false;
         }
 
+        // Ели без наложений и вне сектора обзора избушек; замшелые гранитные камни и грибы чередуются на обеих сторонах!
         int idx = 0;
-        for (float z = -8f; z <= 80f; z += 5.5f)
+        for (float z = -5f; z <= 78f; z += 7.2f)
         {
+            int rowIdx = idx / 2;
             foreach (float side in new[] { -1f, 1f })
             {
-                float rotY = (idx * 47) % 360;
-                float pineScale = 1.0f + (idx % 3) * 0.16f;
-                SpawnProp("Environment/Forest_PineTree.fbx", env.transform, new Vector3(side * 7.6f, 0.08f, z), rotY, pineScale);
-                SpawnProp("Environment/Forest_PineTree.fbx", env.transform, new Vector3(side * 12.8f, 0.08f, z + 2.6f), rotY + 90f, pineScale * 1.18f);
+                float zStagger = z + (side > 0 ? 2.4f : 0f);
+                float rotY = (idx * 53) % 360;
+                float pineScale = 0.88f + (idx % 3) * 0.12f;
 
-                if (idx % 2 == 0)
-                    SpawnProp("Environment/Forest_Mushroom.fbx", env.transform, new Vector3(side * 6.55f, 0.08f, z + 1.4f), rotY, 0.85f);
-                else
-                    SpawnProp("Environment/Forest_Rock.fbx", env.transform, new Vector3(side * 6.95f, 0.08f, z - 1.2f), rotY, 0.90f);
+                if (!NearForestCabin(side, zStagger, 4.8f, 8.2f))
+                    SpawnProp("Environment/Forest_PineTree.fbx", env.transform, new Vector3(side * (8.5f + (idx % 2) * 0.7f), 0.08f, zStagger), rotY, pineScale);
 
+                if (!NearForestCabin(side, zStagger + 1.5f, 4.2f, 4.6f))
+                    SpawnProp("Environment/Forest_PineTree.fbx", env.transform, new Vector3(side * 14.2f, 0.08f, zStagger + 2.0f), rotY + 95f, pineScale * 1.12f);
+
+                float decorZ = zStagger + 3.6f;
+                if (!NearForestCabin(side, decorZ, 3.8f, 4.2f))
+                {
+                    if ((rowIdx + (side > 0 ? 1 : 0)) % 2 == 0)
+                        SpawnProp("Environment/Forest_Mushroom.fbx", env.transform, new Vector3(side * 6.75f, 0.08f, decorZ), rotY + 25f, 0.78f);
+                    else
+                        SpawnProp("Environment/Forest_Rock.fbx", env.transform, new Vector3(side * 6.95f, 0.08f, decorZ), rotY + 110f, 0.86f);
+                }
                 idx++;
             }
         }
-
-        SpawnProp("Environment/Forest_Cabin.fbx", env.transform, new Vector3(-11.2f, 0.08f, 14f), 90f, 1.0f);
-        SpawnProp("Environment/Forest_Cabin.fbx", env.transform, new Vector3(11.2f, 0.08f, 38f), -90f, 1.0f);
-        SpawnProp("Environment/Forest_Cabin.fbx", env.transform, new Vector3(-11.2f, 0.08f, 60f), 90f, 1.0f);
 
         return new BiomeData
         {
             biomeName = "ЛЕС",
             environmentRoot = env,
-            skyColor = new Color(0.56f, 0.82f, 0.72f),
-            skyTopColor = new Color(0.28f, 0.62f, 0.56f),
-            horizonColor = new Color(0.84f, 0.94f, 0.86f),
-            fogColor = new Color(0.62f, 0.86f, 0.76f),
-            ambientSky = new Color(0.72f, 0.92f, 0.76f),
-            ambientGround = new Color(0.28f, 0.36f, 0.22f),
-            lightColor = new Color(0.98f, 1.0f, 0.86f),
-            lightIntensity = 1.32f,
-            fillColor = new Color(0.78f, 0.94f, 0.86f),
-            fillIntensity = 0.44f
+            skyColor = new Color(0.46f, 0.72f, 0.62f),
+            skyTopColor = new Color(0.24f, 0.54f, 0.48f),
+            horizonColor = new Color(0.74f, 0.86f, 0.76f),
+            fogColor = new Color(0.50f, 0.70f, 0.56f),
+            ambientSky = new Color(0.64f, 0.84f, 0.68f),
+            ambientGround = new Color(0.24f, 0.30f, 0.18f),
+            lightColor = new Color(0.98f, 0.96f, 0.84f),
+            lightIntensity = 1.04f,
+            fillColor = new Color(0.70f, 0.86f, 0.78f),
+            fillIntensity = 0.28f
         };
     }
 
@@ -1560,55 +1608,63 @@ public static class AutoShooterSetup
         {
             float dune = Mathf.Sin(y * 0.15f + Mathf.PerlinNoise(x * 0.1f, y * 0.1f) * 2.5f) * 0.08f;
             float n = Mathf.PerlinNoise(x * 0.25f, y * 0.25f) * 0.10f;
-            float v = Mathf.Clamp01(0.88f + dune + n);
-            return new Color(v, v * 0.95f, v * 0.88f, 1f);
+            float v = Mathf.Clamp01(0.86f + dune + n);
+            return new Color(v, v * 0.93f, v * 0.84f, 1f);
         });
 
-        var matHwRoad = CreateLitMaterial("Mat_HighwayRoad", new Color(0.22f, 0.23f, 0.28f), 0.28f, hwRoadTex, new Vector2(2f, 22f));
-        var matDesert = CreateLitMaterial("Mat_DesertSand", new Color(0.82f, 0.54f, 0.32f), 0.15f, desertTex, new Vector2(5f, 30f));
-        var matBarrier = CreateLitMaterial("Mat_HighwayCurb", new Color(0.74f, 0.72f, 0.68f), 0.35f);
-        var matAmberDash = CreateLitMaterial("Mat_HighwayDash", new Color(1.0f, 0.80f, 0.22f), 0.3f);
+        var matHwRoad = CreateLitMaterial("Mat_HighwayRoad", new Color(0.20f, 0.22f, 0.26f), 0.20f, hwRoadTex, new Vector2(2f, 22f));
+        var matDesert = CreateLitMaterial("Mat_DesertSand", new Color(0.70f, 0.44f, 0.25f), 0.10f, desertTex, new Vector2(5f, 30f));
+        var matBarrier = CreateLitMaterial("Mat_HighwayCurb", new Color(0.66f, 0.64f, 0.60f), 0.22f);
+        var matAmberDash = CreateLitMaterial("Mat_HighwayDash", new Color(0.95f, 0.74f, 0.18f), 0.20f);
 
         BuildBiomeBaseTrack(env.transform, matHwRoad, matDesert, matBarrier);
         BuildRoadDashes(env.transform, matAmberDash);
 
-        foreach (float az in new[] { 18f, 44f, 68f })
+        float[] archZs = { 11.5f, 42f, 70f };
+        foreach (float az in archZs)
             SpawnProp("Environment/Highway_Arch.fbx", env.transform, new Vector3(0f, 0.05f, az), 0f, 1.0f);
 
-        int idx = 0;
-        for (float z = -4f; z <= 78f; z += 8f)
+        // Припаркованные на обочине фургоны + аккуратное ограждение конусами строго перед и за каждым фургоном
+        SpawnProp("Environment/Car_Van.fbx", env.transform, new Vector3(5.75f, 0.05f, 20.5f), 180f, 1.05f, -2.5f);
+        SpawnProp("Environment/Highway_Cone.fbx", env.transform, new Vector3(5.05f, 0.05f, 17.0f), 0f, 0.95f);
+        SpawnProp("Environment/Highway_Cone.fbx", env.transform, new Vector3(5.25f, 0.05f, 24.0f), 0f, 0.95f);
+
+        SpawnProp("Environment/Car_Van.fbx", env.transform, new Vector3(-5.75f, 0.05f, 49.0f), 0f, 1.05f, 2.5f);
+        SpawnProp("Environment/Highway_Cone.fbx", env.transform, new Vector3(-5.05f, 0.05f, 45.5f), 0f, 0.95f);
+        SpawnProp("Environment/Highway_Cone.fbx", env.transform, new Vector3(-5.25f, 0.05f, 52.4f), 0f, 0.95f);
+
+        // Фонари симметрично в шахматном порядке на ОБЕИХ обочинах (вне арок и фургонов)
+        foreach (float lz in new[] { 2f, 19f, 34f, 57f, 68f })
+            SpawnProp("Environment/StreetLamp.fbx", env.transform, new Vector3(-6.60f, 0.08f, lz), 90f, 1.05f);
+        foreach (float rz in new[] { 5f, 28f, 38f, 58f, 74f })
+            SpawnProp("Environment/StreetLamp.fbx", env.transform, new Vector3(6.60f, 0.08f, rz), -90f, 1.05f);
+
+        // Ступенчатые скалы-месы в глубине пустыни по бокам от трассы
+        int rIdx = 0;
+        for (float z = -1f; z <= 75f; z += 13.5f)
         {
             foreach (float side in new[] { -1f, 1f })
             {
-                float rotToRoad = side < 0 ? 90f : -90f;
-                SpawnProp("Environment/Highway_Cone.fbx", env.transform, new Vector3(side * 5.35f, 0.05f, z), 0f, 1.0f);
-
-                if (idx % 2 == 0)
-                    SpawnProp("Environment/StreetLamp.fbx", env.transform, new Vector3(side * 6.5f, 0.08f, z + 2f), rotToRoad, 1.05f);
-
-                float rockScale = 1.05f + (idx % 3) * 0.22f;
-                SpawnProp("Environment/Highway_CanyonRock.fbx", env.transform, new Vector3(side * 12.6f, 0.08f, z + 3f), (idx * 53) % 360, rockScale);
-                idx++;
+                float rz = z + (side > 0 ? 6.0f : 0f);
+                SpawnProp("Environment/Highway_CanyonRock.fbx", env.transform, new Vector3(side * (14.8f + (rIdx % 2) * 2.2f), 0.06f, rz), (rIdx * 47) % 360, 0.85f + (rIdx % 3) * 0.10f);
+                rIdx++;
             }
         }
-
-        SpawnProp("Environment/Car_Van.fbx", env.transform, new Vector3(5.75f, 0.05f, 24f), 180f, 1.05f, -2.5f);
-        SpawnProp("Environment/Car_Van.fbx", env.transform, new Vector3(-5.75f, 0.05f, 50f), 0f, 1.05f, 2.5f);
 
         return new BiomeData
         {
             biomeName = "ТРАССА",
             environmentRoot = env,
-            skyColor = new Color(0.92f, 0.64f, 0.44f),
-            skyTopColor = new Color(0.45f, 0.42f, 0.68f),
-            horizonColor = new Color(1.0f, 0.78f, 0.56f),
-            fogColor = new Color(0.94f, 0.70f, 0.50f),
-            ambientSky = new Color(0.98f, 0.78f, 0.58f),
-            ambientGround = new Color(0.46f, 0.30f, 0.20f),
-            lightColor = new Color(1.0f, 0.84f, 0.64f),
-            lightIntensity = 1.44f,
-            fillColor = new Color(0.95f, 0.76f, 0.88f),
-            fillIntensity = 0.46f
+            skyColor = new Color(0.86f, 0.56f, 0.36f),
+            skyTopColor = new Color(0.38f, 0.36f, 0.62f),
+            horizonColor = new Color(0.94f, 0.68f, 0.44f),
+            fogColor = new Color(0.84f, 0.60f, 0.40f),
+            ambientSky = new Color(0.86f, 0.66f, 0.48f),
+            ambientGround = new Color(0.40f, 0.25f, 0.16f),
+            lightColor = new Color(1.0f, 0.82f, 0.60f),
+            lightIntensity = 1.12f,
+            fillColor = new Color(0.88f, 0.68f, 0.80f),
+            fillIntensity = 0.30f
         };
     }
 
@@ -1621,66 +1677,72 @@ public static class AutoShooterSetup
         {
             bool gap = (y % 16 < 2);
             float grain = Mathf.PerlinNoise(x * 0.12f, y * 0.45f) * 0.14f;
-            float v = gap ? 0.48f : Mathf.Clamp01(0.88f + grain);
-            return new Color(v, v * 0.95f, v * 0.86f, 1f);
+            float v = gap ? 0.46f : Mathf.Clamp01(0.86f + grain);
+            return new Color(v, v * 0.94f, v * 0.84f, 1f);
         });
         var sandTex = CreateProceduralTexture("Tex_BeachSand", 128, (x, y) =>
         {
             float n = Mathf.PerlinNoise(x * 0.25f, y * 0.25f) * 0.10f;
-            float v = Mathf.Clamp01(0.92f + n);
-            return new Color(v, v * 0.97f, v * 0.88f, 1f);
-        });
-        var waterTex = CreateProceduralTexture("Tex_OceanWater", 128, (x, y) =>
-        {
-            float wave = Mathf.Sin(x * 0.18f + y * 0.10f) * 0.08f + Mathf.PerlinNoise(x * 0.15f, y * 0.15f) * 0.12f;
-            float v = Mathf.Clamp01(0.84f + wave);
-            return new Color(v * 0.82f, v, v, 1f);
+            float v = Mathf.Clamp01(0.86f + n);
+            return new Color(v, v * 0.96f, v * 0.86f, 1f);
         });
 
-        var matBoardwalk = CreateLitMaterial("Mat_Boardwalk", new Color(0.75f, 0.58f, 0.36f), 0.25f, plankTex, new Vector2(2f, 20f));
-        var matSand = CreateLitMaterial("Mat_BeachSand", new Color(0.94f, 0.84f, 0.58f), 0.12f, sandTex, new Vector2(3f, 25f));
-        var matRail = CreateLitMaterial("Mat_CoastRail", new Color(0.18f, 0.78f, 0.88f), 0.45f);
+        var matBoardwalk = CreateLitMaterial("Mat_Boardwalk", new Color(0.58f, 0.43f, 0.27f), 0.16f, plankTex, new Vector2(2f, 20f));
+        var matSand = CreateLitMaterial("Mat_BeachSand", new Color(0.76f, 0.65f, 0.42f), 0.08f, sandTex, new Vector2(3f, 25f));
+        var matRail = CreateLitMaterial("Mat_CoastRail", new Color(0.14f, 0.62f, 0.74f), 0.25f);
         var matOcean = CreateShaderMaterial("Mat_OceanWater", "Custom/AutoShooter Water");
-        var matFoam = CreateLitMaterial("Mat_SeaFoam", new Color(0.94f, 0.98f, 1.0f), 0.6f, null, null, new Color(0.15f, 0.22f, 0.25f));
 
-        // Пирс + песчаный берег + бирюзовый океан по бокам
+        // Деревянный пирс + золотой песок + океанский прибой (пена интегрирована прямо в шейдер воды)
         BuildBiomeBaseTrack(env.transform, matBoardwalk, matSand, matRail, matOcean, 8.2f, -0.14f);
-        foreach (float side in new[] { -1f, 1f })
-            CreateDecorCube(env.transform, "SeaFoam", new Vector3(side * 14.0f, -0.05f, 35f), new Vector3(0.55f, 0.04f, 106f), matFoam);
 
-        int idx = 0;
-        for (float z = -6f; z <= 78f; z += 7.5f)
+        Vector3[] towerSpots =
         {
-            foreach (float side in new[] { -1f, 1f })
-            {
-                float rotY = (idx * 37) % 360;
-                SpawnProp("Environment/Coast_PalmTree.fbx", env.transform, new Vector3(side * 7.6f, 0.08f, z), rotY, 1.05f);
+            new Vector3( 11.0f, 0.08f, 16.0f),
+            new Vector3(-11.0f, 0.08f, 40.0f),
+            new Vector3( 11.0f, 0.08f, 64.0f),
+        };
+        foreach (var ts in towerSpots)
+            SpawnProp("Environment/Coast_LifeguardTower.fbx", env.transform, ts, ts.x < 0 ? 102f : -102f, 0.96f);
 
-                if (idx % 2 == 0)
-                    SpawnProp("Environment/Coast_Umbrella.fbx", env.transform, new Vector3(side * 9.8f, 0.08f, z + 3.0f), rotY, 1.0f);
-
-                idx++;
-            }
+        bool ClearOfTowers(float side, float z, float radius)
+        {
+            foreach (var ts in towerSpots)
+                if (Mathf.Sign(ts.x) == Mathf.Sign(side) && Mathf.Abs(z - ts.z) < radius)
+                    return false;
+            return true;
         }
 
-        SpawnProp("Environment/Coast_LifeguardTower.fbx", env.transform, new Vector3(11.2f, 0.08f, 12f), -90f, 1.0f);
-        SpawnProp("Environment/Coast_LifeguardTower.fbx", env.transform, new Vector3(-11.2f, 0.08f, 36f), 90f, 1.0f);
-        SpawnProp("Environment/Coast_LifeguardTower.fbx", env.transform, new Vector3(11.2f, 0.08f, 60f), -90f, 1.0f);
+        // Пальмы на обеих сторонах вне зоны вышек; пляжные зонтики с лежаками на ОБЕИХ сторонах строго на солнце между пальмами!
+        float[] palmZs = { 0f, 11.5f, 23.0f, 34.5f, 46.0f, 57.5f, 69.0f };
+        for (int i = 0; i < palmZs.Length; i++)
+        {
+            float pz = palmZs[i];
+            foreach (float side in new[] { -1f, 1f })
+            {
+                float zOff = pz + (side > 0 ? 2.0f : 0f);
+                if (ClearOfTowers(side, zOff, 5.2f))
+                    SpawnProp("Environment/Coast_PalmTree.fbx", env.transform, new Vector3(side * 7.85f, 0.08f, zOff), (i * 47 + (side > 0 ? 180 : 0)) % 360, 0.98f);
+
+                float uz = zOff + 5.75f;
+                if (uz <= 73f && ClearOfTowers(side, uz, 4.8f))
+                    SpawnProp("Environment/Coast_Umbrella.fbx", env.transform, new Vector3(side * 10.35f, 0.08f, uz), side < 0 ? 20f : -20f, 0.94f);
+            }
+        }
 
         return new BiomeData
         {
             biomeName = "ПОБЕРЕЖЬЕ",
             environmentRoot = env,
-            skyColor = new Color(0.45f, 0.86f, 0.98f),
-            skyTopColor = new Color(0.18f, 0.64f, 0.96f),
-            horizonColor = new Color(0.84f, 0.96f, 1.0f),
-            fogColor = new Color(0.62f, 0.90f, 0.98f),
-            ambientSky = new Color(0.74f, 0.94f, 1.0f),
-            ambientGround = new Color(0.58f, 0.50f, 0.36f),
-            lightColor = new Color(1.0f, 0.97f, 0.88f),
-            lightIntensity = 1.44f,
-            fillColor = new Color(0.75f, 0.94f, 1.0f),
-            fillIntensity = 0.46f
+            skyColor = new Color(0.42f, 0.80f, 0.94f),
+            skyTopColor = new Color(0.18f, 0.58f, 0.90f),
+            horizonColor = new Color(0.78f, 0.92f, 0.98f),
+            fogColor = new Color(0.56f, 0.84f, 0.94f),
+            ambientSky = new Color(0.68f, 0.88f, 0.94f),
+            ambientGround = new Color(0.48f, 0.42f, 0.30f),
+            lightColor = new Color(1.0f, 0.95f, 0.86f),
+            lightIntensity = 1.08f,
+            fillColor = new Color(0.72f, 0.88f, 0.96f),
+            fillIntensity = 0.28f
         };
     }
 
@@ -1698,30 +1760,33 @@ public static class AutoShooterSetup
             float v = 0.72f + n * 0.24f;
             return new Color(v, v * 0.92f, v, 1f);
         });
-        var lavaTex = CreateProceduralTexture("Tex_Lava", 128, (x, y) =>
-        {
-            float n = Mathf.PerlinNoise(x * 0.16f, y * 0.16f);
-            return Color.Lerp(new Color(0.85f, 0.16f, 0.02f, 1f), new Color(1.0f, 0.65f, 0.10f, 1f), n);
-        });
 
-        var matObsidian = CreateLitMaterial("Mat_Obsidian", new Color(0.22f, 0.18f, 0.23f), 0.38f, obsTex, new Vector2(2f, 18f));
-        var matAsh = CreateLitMaterial("Mat_VolcanoAsh", new Color(0.20f, 0.16f, 0.18f), 0.18f);
-        var matBasaltCurb = CreateLitMaterial("Mat_BasaltCurb", new Color(0.34f, 0.26f, 0.28f), 0.35f);
+        var matObsidian = CreateLitMaterial("Mat_Obsidian", new Color(0.20f, 0.16f, 0.21f), 0.22f, obsTex, new Vector2(2f, 18f));
+        var matAsh = CreateLitMaterial("Mat_VolcanoAsh", new Color(0.18f, 0.15f, 0.17f), 0.12f);
+        var matBasaltCurb = CreateLitMaterial("Mat_BasaltCurb", new Color(0.32f, 0.24f, 0.26f), 0.22f);
         var matLava = CreateShaderMaterial("Mat_Lava", "Custom/AutoShooter Lava");
 
-        BuildBiomeBaseTrack(env.transform, matObsidian, matAsh, matBasaltCurb, matLava, 5.2f, -0.15f);
+        BuildBiomeBaseTrack(env.transform, matObsidian, matAsh, matBasaltCurb, matLava, 4.6f, -0.18f);
 
-        foreach (float az in new[] { 20f, 48f })
+        foreach (float az in new[] { 13.5f, 44f })
             SpawnProp("Environment/Volcano_Arch.fbx", env.transform, new Vector3(0f, 0.05f, az), 0f, 1.0f);
 
-        int idx = 0;
-        for (float z = -4f; z <= 78f; z += 7.5f)
+        // Факелы-жаровни аккуратно на каменном мосту без наезда на опоры арок
+        foreach (float bz in new[] { -1.0f, 7.5f, 20.5f, 32.5f, 52.0f, 64.0f })
+        {
+            foreach (float side in new[] { -1f, 1f })
+                SpawnProp("Environment/Volcano_Brazier.fbx", env.transform, new Vector3(side * 6.30f, 0.08f, bz), 0f, 1.0f);
+        }
+
+        // Базальтовые пики с углублёнными трещинами магмы поднимаются прямо из лавового озера с обеих сторон
+        float[] spireZs = { 2.0f, 13.0f, 24.0f, 35.0f, 46.0f, 57.0f, 68.0f };
+        for (int i = 0; i < spireZs.Length; i++)
         {
             foreach (float side in new[] { -1f, 1f })
             {
-                SpawnProp("Environment/Volcano_Brazier.fbx", env.transform, new Vector3(side * 6.35f, 0.08f, z), 0f, 1.0f);
-                SpawnProp("Environment/Volcano_Spire.fbx", env.transform, new Vector3(side * (9.5f + (idx % 3) * 1.4f), -0.05f, z + 3.2f), (idx * 61) % 360, 0.95f + (idx % 2) * 0.25f);
-                idx++;
+                float sx = side * (12.8f + ((i + (side > 0 ? 1 : 0)) % 2) * 2.1f);
+                float sz = spireZs[i] + (side > 0 ? 4.5f : 0f);
+                SpawnProp("Environment/Volcano_Spire.fbx", env.transform, new Vector3(sx, -0.25f, sz), (i * 61 + (side > 0 ? 90 : 0)) % 360, 0.85f + (i % 3) * 0.14f);
             }
         }
 
@@ -1729,16 +1794,16 @@ public static class AutoShooterSetup
         {
             biomeName = "ВУЛКАН",
             environmentRoot = env,
-            skyColor = new Color(0.28f, 0.12f, 0.12f),
-            skyTopColor = new Color(0.18f, 0.07f, 0.12f),
-            horizonColor = new Color(0.68f, 0.26f, 0.12f),
-            fogColor = new Color(0.36f, 0.14f, 0.10f),
-            ambientSky = new Color(0.65f, 0.30f, 0.22f),
-            ambientGround = new Color(0.45f, 0.18f, 0.06f),
-            lightColor = new Color(1.0f, 0.66f, 0.40f),
-            lightIntensity = 1.42f,
-            fillColor = new Color(1.0f, 0.48f, 0.20f),
-            fillIntensity = 0.50f
+            skyColor = new Color(0.24f, 0.10f, 0.11f),
+            skyTopColor = new Color(0.15f, 0.06f, 0.10f),
+            horizonColor = new Color(0.62f, 0.22f, 0.10f),
+            fogColor = new Color(0.32f, 0.12f, 0.09f),
+            ambientSky = new Color(0.58f, 0.26f, 0.18f),
+            ambientGround = new Color(0.38f, 0.14f, 0.06f),
+            lightColor = new Color(1.0f, 0.64f, 0.38f),
+            lightIntensity = 1.14f,
+            fillColor = new Color(0.95f, 0.44f, 0.18f),
+            fillIntensity = 0.34f
         };
     }
 

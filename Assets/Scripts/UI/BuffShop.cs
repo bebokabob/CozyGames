@@ -45,6 +45,7 @@ public class BuffShop : MonoBehaviour
         var item = items[index];
         var gm = GameManager.Instance;
         if (gm == null || !gm.SpendCoins(item.cost)) return;
+        AudioManager.Instance?.PlayShopBuy();
 
         var player = GameObject.FindGameObjectWithTag("Player");
         if (player == null) return;

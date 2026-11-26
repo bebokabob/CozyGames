@@ -2,9 +2,9 @@ Shader "Custom/AutoShooter Lava"
 {
     Properties
     {
-        _CrustColor("Crust Color", Color) = (0.14, 0.05, 0.05, 1)
-        _LavaColor("Mid Lava Color", Color) = (0.95, 0.22, 0.02, 1)
-        [HDR] _HotColor("Hot Magma HDR", Color) = (2.6, 1.35, 0.18, 1)
+        _CrustColor("Crust Color", Color) = (0.11, 0.04, 0.05, 1)
+        _LavaColor("Mid Lava Color", Color) = (0.86, 0.16, 0.02, 1)
+        [HDR] _HotColor("Hot Magma HDR", Color) = (1.65, 0.48, 0.05, 1)
         _Scale("Noise Scale", Float) = 0.45
         _Speed("Flow Speed", Float) = 0.65
     }

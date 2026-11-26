@@ -40,6 +40,6 @@ Material:
     - _EmissionColor: {r: 2.5, g: 2.5, b: 2.125, a: 2.5}
     - _RimColor: {r: 1, g: 0.85, b: 0.1, a: 1}
     - _ShadowTint: {r: 0.55, g: 0.55, b: 0.72, a: 1}
-    - _WarmSunTint: {r: 1.06, g: 1.01, b: 0.94, a: 1}
+    - _WarmSunTint: {r: 1.01, g: 0.98, b: 0.93, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

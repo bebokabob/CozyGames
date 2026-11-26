@@ -92,6 +92,7 @@ public class WeaponManager : MonoBehaviour
     {
         if (weapons == null || index < 0 || index >= weapons.Length) return;
         currentWeaponIndex = index;
+        AudioManager.Instance?.PlayWeaponSwitch();
         var ps = FindAnyObjectByType<PlayerShooter>();
         if (ps != null)
             ps.ApplyWeapon(Current);

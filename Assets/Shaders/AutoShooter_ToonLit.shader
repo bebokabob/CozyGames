@@ -5,13 +5,13 @@ Shader "Custom/AutoShooter ToonLit"
         [MainTexture] _BaseMap("Albedo", 2D) = "white" {}
         [MainColor] _BaseColor("Base Color", Color) = (1, 1, 1, 1)
         _ShadowTint("Shadow Tint", Color) = (0.58, 0.58, 0.68, 1)
-        _WarmSunTint("Warm Sun Tint", Color) = (1.06, 1.01, 0.94, 1)
+        _WarmSunTint("Warm Sun Tint", Color) = (1.01, 0.98, 0.93, 1)
         _RimColor("Rim Color", Color) = (0.82, 0.92, 1.0, 1)
-        _RimPower("Rim Power", Range(1.0, 8.0)) = 3.5
-        _RimStrength("Rim Strength", Range(0.0, 2.0)) = 0.35
-        _Smoothness("Smoothness", Range(0.0, 1.0)) = 0.28
+        _RimPower("Rim Power", Range(1.0, 8.0)) = 3.8
+        _RimStrength("Rim Strength", Range(0.0, 2.0)) = 0.20
+        _Smoothness("Smoothness", Range(0.0, 1.0)) = 0.20
         _Metallic("Metallic", Range(0.0, 1.0)) = 0.0
-        _DetailStrength("World Grain", Range(0.0, 0.15)) = 0.035
+        _DetailStrength("World Grain", Range(0.0, 0.15)) = 0.045
         [HDR] _EmissionColor("Emission Color", Color) = (0, 0, 0, 1)
         _HitFlash("Hit Flash", Range(0.0, 1.0)) = 0.0
     }
@@ -148,11 +148,11 @@ Shader "Custom/AutoShooter ToonLit"
 
                 // Полусферический отскок неба и земли + контактное приземление у основания объектов
                 half skyBounce = N.y * 0.5h + 0.5h;
-                half3 hemiAmbient = lerp(unity_AmbientGround.rgb * 0.85h, unity_AmbientSky.rgb * 0.72h, skyBounce);
-                half groundAO = saturate(0.82h + input.positionWS.y * 0.18h);
+                half3 hemiAmbient = lerp(unity_AmbientGround.rgb * 0.72h, unity_AmbientSky.rgb * 0.52h, skyBounce);
+                half groundAO = saturate(0.78h + input.positionWS.y * 0.22h);
 
-                half3 shadowCol = albedo * (_ShadowTint.rgb * 0.72h + hemiAmbient * 0.85h);
-                half3 litCol = albedo * (mainLight.color * _WarmSunTint.rgb * 0.96h + hemiAmbient * 0.42h);
+                half3 shadowCol = albedo * (_ShadowTint.rgb * 0.72h + hemiAmbient * 0.70h);
+                half3 litCol = albedo * (mainLight.color * _WarmSunTint.rgb * 0.88h + hemiAmbient * 0.24h);
                 half3 diffuse = lerp(shadowCol, litCol, diffuseMask) * groundAO;
 
                 // Дополнительные точечные/заполняющие источники света (FillLight)
@@ -162,16 +162,19 @@ Shader "Custom/AutoShooter ToonLit"
                     {
                         Light addL = GetAdditionalLight(li, input.positionWS);
                         half addNdotL = saturate(dot(N, addL.direction) * 0.5h + 0.5h);
-                        diffuse += albedo * addL.color * (addNdotL * addL.distanceAttenuation * 0.55h);
+                        diffuse += albedo * addL.color * (addNdotL * addL.distanceAttenuation * 0.42h);
                     }
                 #endif
 
-                // Деликатный двойной спекуляр (без пластикового воскового пересвета)
+                // Мягкое сжатие верхней яркости, чтобы светлые камни, песок и белые стены не уходили в пересвет
+                diffuse = diffuse / (1.0h + diffuse * 0.14h);
+
+                // Деликатный спекуляр только на гладких/металлических материалах (никакого воска на скалах и кронах деревьев!)
                 half3 H = normalize(L + V);
-                half specPow = lerp(12.0h, 54.0h, _Smoothness);
+                half specPow = lerp(16.0h, 58.0h, _Smoothness);
                 half specRaw = pow(saturate(dot(N, H)), specPow);
-                half specStrength = lerp(0.06h, 0.55h, saturate(_Smoothness * 0.75h + _Metallic * 0.5h));
-                half specToon = smoothstep(0.28h, 0.62h, specRaw) * specStrength * mainLight.shadowAttenuation;
+                half specStrength = lerp(0.0h, 0.46h, saturate((_Smoothness - 0.14h) * 0.95h + _Metallic * 0.55h));
+                half specToon = smoothstep(0.38h, 0.72h, specRaw) * specStrength * mainLight.shadowAttenuation;
                 half3 specCol = lerp(half3(1.0h, 0.97h, 0.90h), albedo, _Metallic) * mainLight.color * specToon;
 
                 // Мягкий контурный Rim Fresnel
