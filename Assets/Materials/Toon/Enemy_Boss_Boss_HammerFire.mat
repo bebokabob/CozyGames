@@ -29,15 +29,17 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _DetailStrength: 0.02
     - _HitFlash: 0
     - _Metallic: 0
     - _RimPower: 2.9
     - _RimStrength: 0.68
-    - _Smoothness: 0.84999996
+    - _Smoothness: 0.86
     m_Colors:
-    - _BaseColor: {r: 1, g: 0.60124326, b: 0.2716997, a: 1}
-    - _EmissionColor: {r: 2.6, g: 0.83199996, b: 0.15599999, a: 2.6}
+    - _BaseColor: {r: 1, g: 0.6180314, b: 0.2716997, a: 1}
+    - _EmissionColor: {r: 2.8, g: 0.952, b: 0.168, a: 2.8}
     - _RimColor: {r: 1, g: 0.25, b: 0.12, a: 1}
     - _ShadowTint: {r: 0.42, g: 0.4, b: 0.54, a: 1}
+    - _WarmSunTint: {r: 1.06, g: 1.01, b: 0.94, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

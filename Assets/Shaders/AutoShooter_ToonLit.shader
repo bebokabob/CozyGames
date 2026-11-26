@@ -4,12 +4,14 @@ Shader "Custom/AutoShooter ToonLit"
     {
         [MainTexture] _BaseMap("Albedo", 2D) = "white" {}
         [MainColor] _BaseColor("Base Color", Color) = (1, 1, 1, 1)
-        _ShadowTint("Shadow Tint", Color) = (0.48, 0.50, 0.64, 1)
-        _RimColor("Rim Color", Color) = (0.40, 0.85, 1.0, 1)
-        _RimPower("Rim Power", Range(1.0, 8.0)) = 3.2
-        _RimStrength("Rim Strength", Range(0.0, 2.0)) = 0.60
-        _Smoothness("Smoothness", Range(0.0, 1.0)) = 0.35
+        _ShadowTint("Shadow Tint", Color) = (0.58, 0.58, 0.68, 1)
+        _WarmSunTint("Warm Sun Tint", Color) = (1.06, 1.01, 0.94, 1)
+        _RimColor("Rim Color", Color) = (0.82, 0.92, 1.0, 1)
+        _RimPower("Rim Power", Range(1.0, 8.0)) = 3.5
+        _RimStrength("Rim Strength", Range(0.0, 2.0)) = 0.35
+        _Smoothness("Smoothness", Range(0.0, 1.0)) = 0.28
         _Metallic("Metallic", Range(0.0, 1.0)) = 0.0
+        _DetailStrength("World Grain", Range(0.0, 0.15)) = 0.035
         [HDR] _EmissionColor("Emission Color", Color) = (0, 0, 0, 1)
         _HitFlash("Hit Flash", Range(0.0, 1.0)) = 0.0
     }
@@ -31,11 +33,13 @@ Shader "Custom/AutoShooter ToonLit"
             float4 _BaseMap_ST;
             half4 _BaseColor;
             half4 _ShadowTint;
+            half4 _WarmSunTint;
             half4 _RimColor;
             half _RimPower;
             half _RimStrength;
             half _Smoothness;
             half _Metallic;
+            half _DetailStrength;
             half4 _EmissionColor;
             half _HitFlash;
         CBUFFER_END
@@ -54,6 +58,7 @@ Shader "Custom/AutoShooter ToonLit"
             #pragma fragment frag
 
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
+            #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
             #pragma multi_compile_fog
             #pragma multi_compile_instancing
@@ -81,6 +86,12 @@ Shader "Custom/AutoShooter ToonLit"
                 float4 shadowCoord : TEXCOORD4;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
+
+            half HashGrain(float2 p)
+            {
+                float2 f = floor(p);
+                return frac(sin(dot(f, float2(127.1, 311.7))) * 43758.5453);
+            }
 
             Varyings vert(Attributes input)
             {
@@ -113,6 +124,10 @@ Shader "Custom/AutoShooter ToonLit"
                 half4 tex = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv);
                 half3 albedo = tex.rgb * _BaseColor.rgb;
 
+                // Органичная микро-фактура в мировом пространстве (убирает «пластмассовость» плоских стен и земли)
+                half grain = (HashGrain(input.positionWS.xz * 7.5 + input.positionWS.y * 3.0) - 0.5h) * _DetailStrength;
+                albedo = saturate(albedo * (1.0h + grain));
+
                 half3 N = normalize(input.normalWS);
                 half3 V = normalize(GetWorldSpaceNormalizeViewDir(input.positionWS));
 
@@ -125,33 +140,47 @@ Shader "Custom/AutoShooter ToonLit"
                 half3 L = normalize(mainLight.direction);
                 half NdotL = dot(N, L);
                 half halfLambert = NdotL * 0.5h + 0.5h;
-                half shadow = lerp(0.42h, 1.0h, mainLight.shadowAttenuation);
 
-                // Двухступенчатая мягкая Toon-тень + металлик-блик
-                half toonBand = smoothstep(0.38h, 0.54h, halfLambert) * shadow;
-                half3 shAmbient = SampleSH(N) * 0.45h;
-                half3 shadowCol = albedo * (_ShadowTint.rgb + shAmbient);
-                half3 litCol = albedo * (mainLight.color * 1.05h + shAmbient * 0.6h);
-                half3 diffuse = lerp(shadowCol, litCol, toonBand);
+                // Мягкий S-образный Subsurface Wrap Toon без грубых пластиковых ступенек
+                half wrapRamp = smoothstep(0.16h, 0.78h, halfLambert);
+                half shadowTerm = lerp(0.54h, 1.0h, mainLight.shadowAttenuation);
+                half diffuseMask = saturate(wrapRamp * shadowTerm);
 
-                // Стилизованный спекулярный блик
+                // Полусферический отскок неба и земли + контактное приземление у основания объектов
+                half skyBounce = N.y * 0.5h + 0.5h;
+                half3 hemiAmbient = lerp(unity_AmbientGround.rgb * 0.85h, unity_AmbientSky.rgb * 0.72h, skyBounce);
+                half groundAO = saturate(0.82h + input.positionWS.y * 0.18h);
+
+                half3 shadowCol = albedo * (_ShadowTint.rgb * 0.72h + hemiAmbient * 0.85h);
+                half3 litCol = albedo * (mainLight.color * _WarmSunTint.rgb * 0.96h + hemiAmbient * 0.42h);
+                half3 diffuse = lerp(shadowCol, litCol, diffuseMask) * groundAO;
+
+                // Дополнительные точечные/заполняющие источники света (FillLight)
+                #ifdef _ADDITIONAL_LIGHTS
+                    uint lightCount = GetAdditionalLightsCount();
+                    for (uint li = 0u; li < lightCount; li++)
+                    {
+                        Light addL = GetAdditionalLight(li, input.positionWS);
+                        half addNdotL = saturate(dot(N, addL.direction) * 0.5h + 0.5h);
+                        diffuse += albedo * addL.color * (addNdotL * addL.distanceAttenuation * 0.55h);
+                    }
+                #endif
+
+                // Деликатный двойной спекуляр (без пластикового воскового пересвета)
                 half3 H = normalize(L + V);
-                half specPow = lerp(10.0h, 64.0h, _Smoothness);
+                half specPow = lerp(12.0h, 54.0h, _Smoothness);
                 half specRaw = pow(saturate(dot(N, H)), specPow);
-                half specStrength = lerp(0.10h, 0.85h, saturate(_Smoothness * 0.8h + _Metallic * 0.5h));
-                half specToon = smoothstep(0.35h, 0.55h, specRaw) * specStrength * mainLight.shadowAttenuation;
-                half3 specCol = lerp(half3(1, 1, 1), albedo, _Metallic) * mainLight.color * specToon;
+                half specStrength = lerp(0.06h, 0.55h, saturate(_Smoothness * 0.75h + _Metallic * 0.5h));
+                half specToon = smoothstep(0.28h, 0.62h, specRaw) * specStrength * mainLight.shadowAttenuation;
+                half3 specCol = lerp(half3(1.0h, 0.97h, 0.90h), albedo, _Metallic) * mainLight.color * specToon;
 
-                // Чёткий Rim Fresnel по краю силуэта
+                // Мягкий контурный Rim Fresnel
                 half fresnel = pow(1.0h - saturate(dot(N, V)), _RimPower);
-                half rimMask = saturate(halfLambert * 0.65h + 0.35h);
+                half rimMask = saturate(halfLambert * 0.5h + 0.5h) * skyBounce;
                 half3 rimGlow = _RimColor.rgb * (fresnel * _RimStrength * rimMask);
 
                 half3 finalRgb = diffuse + specCol + rimGlow + _EmissionColor.rgb;
-
-                // Яркая белая вспышка при получении урона
-                finalRgb = lerp(finalRgb, half3(1.5h, 1.35h, 1.10h), _HitFlash);
-
+                finalRgb = lerp(finalRgb, half3(1.45h, 1.32h, 1.12h), _HitFlash);
                 finalRgb = MixFog(finalRgb, input.fogFactor);
                 return half4(finalRgb, 1.0h);
             }

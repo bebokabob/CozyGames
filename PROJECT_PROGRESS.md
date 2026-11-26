@@ -2,11 +2,18 @@
 
 **Путь проекта:** `C:\Users\marsi\UnityProkect\Shoot!\My project\`  
 **Версия Unity:** `6000.6.0f1-x86_64` (URP, New Input System, WebGL)  
-**Готовый билд для Яндекс Игр:** [AutoShooter_YandexGames.zip](file:///C:/Users/marsi/UnityProkect/Shoot!/My%20project/Builds/AutoShooter_YandexGames.zip) (~18.50 МБ, WebGL Gzip, `v1.6.0`)
+**Готовый билд для Яндекс Игр:** [AutoShooter_YandexGames.zip](file:///C:/Users/marsi/UnityProkect/Shoot!/My%20project/Builds/AutoShooter_YandexGames.zip) (`18.52 МБ`, WebGL Gzip, `v1.7.0`)
 
 ---
 
-## ✅ Текущий статус (Обновление v1.6.0 — Тактический герой, 2-Bone IK хват оружия, стрейф-анимации и URP шейдеры)
+## ✅ Текущий статус (Обновление v1.7.0 — Тёплое освещение, SkyDome, чистые зебры, парковка и хват оружия врагов)
+
+- **Атмосферные шейдеры и свет (без «зловещей долины»):**
+  - Обновлён [AutoShooter_ToonLit.shader](file:///C:/Users/marsi/UnityProkect/Shoot!/My%20project/Assets/Shaders/AutoShooter_ToonLit.shader) (`Custom/AutoShooter ToonLit`): мягкий S-образный Subsurface Wrap вместо резкой пластиковой тени, тёпло-холодное освещение полусферы (`Hemisphere Sky/Ground Bounce`), контактное приземление (`Ground AO`) и тонкая микро-фактура в мировом пространстве.
+  - Добавлен [AutoShooter_SkyDome.shader](file:///C:/Users/marsi/UnityProkect/Shoot!/My%20project/Assets/Shaders/AutoShooter_SkyDome.shader) (`Custom/AutoShooter SkyDome`): купол неба с градиентом горизонта, тёплым солнцем и плывущими облаками под все 5 биомов.
+  - Настроен тёплый солнечный `MainLight` + обратный заполняющий `FillLight`, а в [SampleSceneProfile.asset](file:///C:/Users/marsi/UnityProkect/Shoot!/My%20project/Assets/Settings/SampleSceneProfile.asset) переключён `TonemappingMode.Neutral`, сохранены `ColorAdjustments` (`AddObjectToAsset`) и смягчён `Bloom`/`Vignette`.
+- **Чистые пешеходные переходы и парковка фургонов:** убраны продольные полосы разметки с пешеходных переходов (`BuildRoadDashes` пропускает зоны зебр и люки), а фургоны `Car_Van` припаркованы ровно наполовину на тротуаре / наполовину на дороге (`x = ±5.75`, крен `±2.5°` на бордюре).
+- **Естественный хват оружия у врагов:** для вооружённых врагов (`Goblin_Full.fbx`, `Orc_Full.fbx`, `MiniBoss_Full.fbx`, `Boss_Full.fbx`) сформированы сжатые кулаки (`right_fist=True`), устранено скручивание правого предплечья/кисти в `Run_Smooth.fbx`, центры хвата рукоятей `Goblin_Weapon`, `Orc_Weapon`, `MiniBoss_Weapon` и `Boss_Weapon` выставлены в `(0,0,0)`, а `AttachGearToBone` крепит оружие строго в центр сжатого кулака кости `RightHand` с направлением клинков/молота вперёд-вверх.
 
 ### 1. Главный герой, отряд, анимации и 2-Bone IK (`HeroRigController`, `HeroAnimator.controller`)
 - **Улучшенная 3D-модель `Hero_Full.fbx` (`15.7k` полигонов, Blender 5.1):** тактический шлем с центральным гребнем, задней вентиляцией, V-визором и антенной, усиленный ранец со светящимися энерго-ячейками на спине, перчатки-краги и набедренные щитки.
@@ -39,7 +46,7 @@
   3. `Biome_2_Highway` (волны 21–30): шоссе в каньоне с дорожными арками (`Highway_Arch.fbx`), конусами (`Highway_Cone.fbx`), скалами (`Highway_CanyonRock.fbx`) и закатным освещением.
   4. `Biome_3_Coast` (волны 31–40): деревянный пирс с золотым пляжем и бирюзовым океаном, пальмами (`Coast_PalmTree.fbx`), зонтиками (`Coast_Umbrella.fbx`) и спасательными вышками (`Coast_LifeguardTower.fbx`).
   5. `Biome_4_Volcano` (волны 41–50): обсидиановый мост с трещинами лавы, озерами раскалённой магмы, арками (`Volcano_Arch.fbx`), жаровнями (`Volcano_Brazier.fbx`) и пиками (`Volcano_Spire.fbx`).
-- **Пост-процессинг и VFX:** URP `RenderScale 1.0`, `MSAA 4x`, `Soft Shadows 2048`, `Bloom + ACES Tonemapping + Vignette`, светящийся след пуль (`TrailRenderer`), вспышки/взрывы (`HitEffect` + `Resources/Mat_VFX.mat`).
+- **Пост-процессинг и VFX:** URP `RenderScale 1.0`, `MSAA 4x`, `Soft Shadows 2048`, `Bloom + Neutral Tonemapping + ColorAdjustments + Vignette`, светящийся след пуль (`TrailRenderer`), вспышки/взрывы (`HitEffect` + `Resources/Mat_VFX.mat`).
 
 ### 2. Геймплей и UI
 - Прямая стрельба по линии (`+Z`), исправленный мировой HP-бар (`EnemyHPBar.prefab` `210x40` при `0.0085` с `RectMask2D` и текстовым счётчиком `HPText`), всегда включённый у големов (`EnemyGolem`) и босса (`BossEnemy`), а также поднятые всплывающие цифры урона (`popupHeight = 2.6` / `3.3`).
